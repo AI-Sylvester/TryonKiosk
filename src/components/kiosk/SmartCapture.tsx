@@ -246,7 +246,7 @@ export function SmartCapture({
       try {
         const vision = await import("@mediapipe/tasks-vision");
         const fileset = await vision.FilesetResolver.forVisionTasks(
-          "/mediapipe/wasm"
+          "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.3.0/wasm"
         );
         const created = await vision.PoseLandmarker.createFromOptions(fileset, {
           baseOptions: {
