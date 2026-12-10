@@ -2,7 +2,10 @@ import { promises as fs } from "node:fs";
 import path from "node:path";
 import { NextRequest, NextResponse } from "next/server";
 import QRCode from "qrcode";
-import { getGarmentById } from "@/lib/catalog";
+import {
+  getCatalogGarmentById,
+  getCatalogImageBuffer,
+} from "@/lib/catalog-store";
 import { saveTryOnResult } from "@/lib/session-store";
 import {
   normalizeGarmentImage,
@@ -95,9 +98,12 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const garment = getGarmentById(garmentId);
-    if (!garment) {
-      return NextResponse.json({ error: "Selected garment not found." }, { status: 404 });
+    const garment = await getCatalogGarmentById(garmentId);
+    if (!garment || !garment.active) {
+      return NextResponse.json(
+        { error: "Selected garment is unavailable or inactive." },
+        { status: 404 }
+      );
     }
 
     if (!personRawBuffer || personRawBuffer.byteLength === 0) {
@@ -114,7 +120,13 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const garmentRawBuffer = await loadPublicAsset(garment.imageUrl, origin);
+    let garmentRawBuffer: Buffer | null = null;
+    if (garment.imageUrl.startsWith("/api/catalog/")) {
+      garmentRawBuffer = await getCatalogImageBuffer(garment.id);
+    }
+    if (!garmentRawBuffer) {
+      garmentRawBuffer = await loadPublicAsset(garment.imageUrl, origin);
+    }
     const [personImageBuffer, garmentImageBuffer] = await Promise.all([
       normalizePersonImage(personRawBuffer),
       normalizeGarmentImage(garmentRawBuffer),

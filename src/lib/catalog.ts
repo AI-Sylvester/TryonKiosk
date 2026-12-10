@@ -34,6 +34,7 @@ export const GARMENT_CATALOG: Garment[] = [
     description:
       "Structured 13oz Japanese selvedge denim with brushed gunmetal hardware and cropped boxy drape.",
     badge: "Bestseller",
+    active: true,
   },
   {
     id: "blazer-camel",
@@ -50,6 +51,7 @@ export const GARMENT_CATALOG: Garment[] = [
     description:
       "Single-breasted Italian virgin wool blazer with soft shoulder construction and horn buttons.",
     badge: "New Arrival",
+    active: true,
   },
   {
     id: "knit-emerald",
@@ -66,6 +68,7 @@ export const GARMENT_CATALOG: Garment[] = [
     description:
       "Extra-fine 100% merino wool knit featuring wide architectural rib and relaxed collar.",
     badge: "Staff Pick",
+    active: true,
   },
   {
     id: "dress-silk",
@@ -82,6 +85,7 @@ export const GARMENT_CATALOG: Garment[] = [
     description:
       "Bias-cut fluid silk-satin wrap silhouette with adjustable waist tie and flared midi hem.",
     badge: "Evening Edit",
+    active: true,
   },
 ];
 

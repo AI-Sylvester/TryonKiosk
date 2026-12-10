@@ -1,6 +1,11 @@
 export type KioskStep = "idle" | "studio";
 
-export type GarmentCategory = "all" | "tops" | "outerwear" | "dresses";
+export type GarmentCategory =
+  | "all"
+  | "tops"
+  | "outerwear"
+  | "dresses"
+  | "bottoms";
 
 export type TryOnCategory = "upper_body" | "lower_body" | "dresses";
 
@@ -25,6 +30,8 @@ export interface Garment {
   imageUrl: string;
   description: string;
   badge?: string;
+  active: boolean;
+  isCustom?: boolean;
 }
 
 export interface SampleModel {

@@ -17,6 +17,7 @@
 /.next/
 /out/
 /.kiosk-sessions/
+/.kiosk-data/
 
 # production
 /build

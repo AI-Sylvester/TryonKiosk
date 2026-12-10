@@ -1,0 +1,519 @@
+"use client";
+
+import { useCallback, useState } from "react";
+import Link from "next/link";
+import {
+  ArrowLeft,
+  Check,
+  Eye,
+  EyeOff,
+  Loader2,
+  Lock,
+  Plus,
+  Sparkles,
+  Trash2,
+  Upload,
+} from "lucide-react";
+import type { Garment } from "@/lib/types";
+
+export function AdminPanel() {
+  const [pin, setPin] = useState<string>("");
+  const [pinInput, setPinInput] = useState<string>("");
+  const [unlocked, setUnlocked] = useState<boolean>(false);
+  const [authError, setAuthError] = useState<string>("");
+  const [authLoading, setAuthLoading] = useState<boolean>(false);
+
+  const [items, setItems] = useState<Garment[]>([]);
+  const [loadingList, setLoadingList] = useState<boolean>(false);
+  const [statusMsg, setStatusMsg] = useState<string>("");
+  const [errorMsg, setErrorMsg] = useState<string>("");
+
+  // Add Product Form State
+  const [name, setName] = useState<string>("");
+  const [brand, setBrand] = useState<string>("ATELIER VUE");
+  const [price, setPrice] = useState<string>("149");
+  const [category, setCategory] = useState<Garment["category"]>("tops");
+  const [color, setColor] = useState<string>("");
+  const [sizes, setSizes] = useState<string>("S,M,L,XL");
+  const [active, setActive] = useState<boolean>(true);
+  const [imageFile, setImageFile] = useState<File | null>(null);
+  const [imagePreview, setImagePreview] = useState<string>("");
+  const [submitting, setSubmitting] = useState<boolean>(false);
+
+  const loadProducts = useCallback(async () => {
+    setLoadingList(true);
+    try {
+      const res = await fetch("/api/catalog", { cache: "no-store" });
+      const data = (await res.json()) as { items?: Garment[] };
+      if (data.items) {
+        setItems(data.items);
+      }
+    } catch {
+      setErrorMsg("Failed to load products");
+    } finally {
+      setLoadingList(false);
+    }
+  }, []);
+
+  const handleUnlock = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setAuthError("");
+    setAuthLoading(true);
+    try {
+      const res = await fetch("/api/admin/auth", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ pin: pinInput }),
+      });
+      if (!res.ok) {
+        setAuthError("Incorrect PIN (default is 1234 unless ADMIN_PIN is set)");
+        return;
+      }
+      setPin(pinInput);
+      setUnlocked(true);
+      await loadProducts();
+    } catch {
+      setAuthError("Could not verify PIN");
+    } finally {
+      setAuthLoading(false);
+    }
+  };
+
+  const handleImagePick = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setImageFile(file);
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === "string") {
+        setImagePreview(reader.result);
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleAddProduct = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErrorMsg("");
+    setStatusMsg("");
+
+    if (!name.trim() || !imageFile) {
+      setErrorMsg("Please enter a product name and choose a garment image.");
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const form = new FormData();
+      form.append("name", name.trim());
+      form.append("brand", brand.trim() || "ATELIER VUE");
+      form.append("price", price || "0");
+      form.append("category", category);
+      form.append("color", color.trim() || "Studio Edit");
+      form.append("sizes", sizes.trim() || "S,M,L,XL");
+      form.append("active", String(active));
+      form.append("image", imageFile);
+
+      const res = await fetch("/api/catalog", {
+        method: "POST",
+        headers: { "x-admin-pin": pin },
+        body: form,
+      });
+
+      const data = (await res.json()) as { item?: Garment; error?: string };
+      if (!res.ok || !data.item) {
+        throw new Error(data.error || "Could not add product");
+      }
+
+      setItems((prev) => [data.item!, ...prev]);
+      setName("");
+      setColor("");
+      setImageFile(null);
+      setImagePreview("");
+      setStatusMsg(`Added "${data.item.name}" to kiosk catalog.`);
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : "Failed to add product");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const toggleProductActive = async (item: Garment) => {
+    setErrorMsg("");
+    setStatusMsg("");
+    const nextActive = !item.active;
+
+    setItems((prev) =>
+      prev.map((p) => (p.id === item.id ? { ...p, active: nextActive } : p))
+    );
+
+    try {
+      const res = await fetch(`/api/catalog/${item.id}`, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          "x-admin-pin": pin,
+        },
+        body: JSON.stringify({ active: nextActive }),
+      });
+
+      if (!res.ok) {
+        throw new Error("Failed to update product status");
+      }
+      setStatusMsg(
+        `"${item.name}" is now ${nextActive ? "Active on Kiosk" : "Hidden"}.`
+      );
+    } catch (err) {
+      setItems((prev) =>
+        prev.map((p) => (p.id === item.id ? { ...p, active: item.active } : p))
+      );
+      setErrorMsg(err instanceof Error ? err.message : "Update failed");
+    }
+  };
+
+  const handleDelete = async (item: Garment) => {
+    if (!item.isCustom) return;
+    setErrorMsg("");
+    setStatusMsg("");
+
+    try {
+      const res = await fetch(`/api/catalog/${item.id}`, {
+        method: "DELETE",
+        headers: { "x-admin-pin": pin },
+      });
+      if (!res.ok) {
+        throw new Error("Failed to delete product");
+      }
+      setItems((prev) => prev.filter((p) => p.id !== item.id));
+      setStatusMsg(`Deleted "${item.name}".`);
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : "Delete failed");
+    }
+  };
+
+  const activeCount = items.filter((i) => i.active).length;
+
+  if (!unlocked) {
+    return (
+      <div className="flex min-h-dvh flex-col items-center justify-center bg-zinc-950 px-4 text-zinc-100">
+        <div className="w-full max-w-sm rounded-3xl border border-white/15 bg-zinc-900 p-6 shadow-2xl">
+          <div className="mb-4 flex items-center justify-between">
+            <div className="flex items-center gap-2 text-sm font-bold tracking-widest text-white">
+              <Sparkles className="h-4 w-4 text-amber-300" />
+              <span>KIOSK ADMIN</span>
+            </div>
+            <Link
+              href="/"
+              className="text-xs font-medium text-zinc-400 hover:text-white"
+            >
+              ← Kiosk
+            </Link>
+          </div>
+
+          <form onSubmit={handleUnlock} className="flex flex-col gap-4">
+            <div className="flex items-center gap-2 text-sm text-zinc-300">
+              <Lock className="h-4 w-4 text-amber-300" />
+              <span>Enter Store Admin PIN</span>
+            </div>
+
+            <input
+              type="password"
+              inputMode="numeric"
+              value={pinInput}
+              onChange={(e) => setPinInput(e.target.value)}
+              placeholder="PIN (default: 1234)"
+              autoFocus
+              className="min-h-12 rounded-2xl border border-white/15 bg-zinc-950 px-4 text-base text-white outline-none focus:border-amber-300"
+            />
+
+            {authError && (
+              <div className="text-xs text-rose-300">{authError}</div>
+            )}
+
+            <button
+              type="submit"
+              disabled={authLoading || !pinInput}
+              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-white px-5 py-3 text-sm font-semibold text-zinc-950 transition hover:bg-amber-100 disabled:opacity-40"
+            >
+              {authLoading ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <span>Unlock Admin Panel</span>
+              )}
+            </button>
+          </form>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-dvh bg-zinc-950 text-zinc-100">
+      <header className="sticky top-0 z-20 border-b border-white/10 bg-zinc-950/90 px-4 py-3 backdrop-blur-xl sm:px-8">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <Link
+              href="/"
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-white/15"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              <span>Back to Kiosk</span>
+            </Link>
+            <h1 className="text-sm font-bold tracking-wider text-white uppercase sm:text-base">
+              Product Catalog Admin
+            </h1>
+          </div>
+
+          <div className="rounded-full border border-emerald-400/30 bg-emerald-500/15 px-3 py-1 text-xs font-semibold text-emerald-200">
+            {activeCount} / {items.length} Active on Kiosk
+          </div>
+        </div>
+      </header>
+
+      <main className="mx-auto grid max-w-6xl gap-6 px-4 py-6 sm:px-8 lg:grid-cols-12">
+        {/* Left: Add New Product Form */}
+        <section className="rounded-3xl border border-white/10 bg-zinc-900/80 p-5 lg:col-span-5">
+          <h2 className="flex items-center gap-2 text-base font-semibold text-white">
+            <Plus className="h-4 w-4 text-amber-300" />
+            <span>Add Product</span>
+          </h2>
+
+          <form onSubmit={handleAddProduct} className="mt-4 flex flex-col gap-3.5">
+            {/* Image Picker */}
+            <label className="flex cursor-pointer flex-col items-center justify-center gap-2 overflow-hidden rounded-2xl border border-dashed border-white/25 bg-zinc-950/80 p-4 text-center transition hover:border-amber-300/60">
+              {imagePreview ? (
+                <img
+                  src={imagePreview}
+                  alt="New garment preview"
+                  className="h-44 w-full rounded-xl object-contain bg-stone-100 p-2"
+                />
+              ) : (
+                <>
+                  <Upload className="h-6 w-6 text-amber-300" />
+                  <span className="text-xs font-medium text-zinc-300">
+                    Upload Garment Photo (PNG / JPG / WebP)
+                  </span>
+                </>
+              )}
+              <input
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                onChange={handleImagePick}
+                className="hidden"
+              />
+            </label>
+
+            <div>
+              <label className="mb-1 block text-xs font-medium text-zinc-400">
+                Product Name *
+              </label>
+              <input
+                type="text"
+                required
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="e.g. Linen Safari Overshirt"
+                className="min-h-11 w-full rounded-xl border border-white/15 bg-zinc-950 px-3 text-sm text-white outline-none focus:border-amber-300"
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="mb-1 block text-xs font-medium text-zinc-400">
+                  Category
+                </label>
+                <select
+                  value={category}
+                  onChange={(e) =>
+                    setCategory(e.target.value as Garment["category"])
+                  }
+                  className="min-h-11 w-full rounded-xl border border-white/15 bg-zinc-950 px-3 text-sm text-white"
+                >
+                  <option value="tops">Tops</option>
+                  <option value="outerwear">Outerwear</option>
+                  <option value="dresses">Dresses</option>
+                  <option value="bottoms">Bottoms</option>
+                </select>
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-zinc-400">
+                  Price (USD)
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  step="1"
+                  value={price}
+                  onChange={(e) => setPrice(e.target.value)}
+                  className="min-h-11 w-full rounded-xl border border-white/15 bg-zinc-950 px-3 text-sm text-white"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="mb-1 block text-xs font-medium text-zinc-400">
+                  Brand
+                </label>
+                <input
+                  type="text"
+                  value={brand}
+                  onChange={(e) => setBrand(e.target.value)}
+                  className="min-h-11 w-full rounded-xl border border-white/15 bg-zinc-950 px-3 text-sm text-white"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-zinc-400">
+                  Color
+                </label>
+                <input
+                  type="text"
+                  value={color}
+                  onChange={(e) => setColor(e.target.value)}
+                  placeholder="Sandstone"
+                  className="min-h-11 w-full rounded-xl border border-white/15 bg-zinc-950 px-3 text-sm text-white"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-medium text-zinc-400">
+                Sizes (comma-separated)
+              </label>
+              <input
+                type="text"
+                value={sizes}
+                onChange={(e) => setSizes(e.target.value)}
+                className="min-h-11 w-full rounded-xl border border-white/15 bg-zinc-950 px-3 text-sm text-white"
+              />
+            </div>
+
+            <label className="flex items-center justify-between rounded-xl border border-white/10 bg-zinc-950/60 px-3.5 py-2.5 text-sm">
+              <span className="text-zinc-200">Active on Kiosk immediately</span>
+              <input
+                type="checkbox"
+                checked={active}
+                onChange={(e) => setActive(e.target.checked)}
+                className="h-4 w-4 accent-emerald-400"
+              />
+            </label>
+
+            {errorMsg && (
+              <div className="rounded-xl border border-rose-400/30 bg-rose-500/15 px-3 py-2 text-xs text-rose-200">
+                {errorMsg}
+              </div>
+            )}
+            {statusMsg && (
+              <div className="flex items-center gap-2 rounded-xl border border-emerald-400/30 bg-emerald-500/15 px-3 py-2 text-xs text-emerald-200">
+                <Check className="h-3.5 w-3.5 shrink-0" />
+                <span>{statusMsg}</span>
+              </div>
+            )}
+
+            <button
+              type="submit"
+              disabled={submitting}
+              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-white px-5 py-3 text-sm font-semibold text-zinc-950 transition hover:bg-amber-100 disabled:opacity-50"
+            >
+              {submitting ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <span>Uploading…</span>
+                </>
+              ) : (
+                <>
+                  <Plus className="h-4 w-4" />
+                  <span>Add Product</span>
+                </>
+              )}
+            </button>
+          </form>
+        </section>
+
+        {/* Right: Active / Inactive Product Inventory */}
+        <section className="rounded-3xl border border-white/10 bg-zinc-900/80 p-5 lg:col-span-7">
+          <div className="mb-4 flex items-center justify-between">
+            <h2 className="text-base font-semibold text-white">
+              Kiosk Products ({items.length})
+            </h2>
+            {loadingList && (
+              <Loader2 className="h-4 w-4 animate-spin text-zinc-400" />
+            )}
+          </div>
+
+          <div className="space-y-3">
+            {items.map((item) => (
+              <div
+                key={item.id}
+                className={`flex items-center gap-3.5 rounded-2xl border p-3 transition ${
+                  item.active
+                    ? "border-white/15 bg-zinc-950/75"
+                    : "border-white/5 bg-zinc-950/35 opacity-60"
+                }`}
+              >
+                <div className="relative h-20 w-16 shrink-0 overflow-hidden rounded-xl bg-stone-100 p-1">
+                  <img
+                    src={item.imageUrl}
+                    alt={item.name}
+                    className="h-full w-full object-contain"
+                  />
+                </div>
+
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-2">
+                    <span className="truncate text-sm font-semibold text-white">
+                      {item.name}
+                    </span>
+                    {item.isCustom && (
+                      <span className="rounded-full bg-amber-400/15 px-2 py-0.5 text-[10px] font-semibold text-amber-200">
+                        Custom
+                      </span>
+                    )}
+                  </div>
+                  <div className="mt-0.5 text-xs text-zinc-400">
+                    {item.brand} • {item.category} • ${item.price}
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => toggleProductActive(item)}
+                    className={`inline-flex min-h-10 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
+                      item.active
+                        ? "bg-emerald-500/20 text-emerald-200 ring-1 ring-emerald-400/40 hover:bg-emerald-500/30"
+                        : "bg-zinc-800 text-zinc-400 hover:bg-zinc-700 hover:text-zinc-200"
+                    }`}
+                  >
+                    {item.active ? (
+                      <>
+                        <Eye className="h-3.5 w-3.5" />
+                        <span>Active</span>
+                      </>
+                    ) : (
+                      <>
+                        <EyeOff className="h-3.5 w-3.5" />
+                        <span>Hidden</span>
+                      </>
+                    )}
+                  </button>
+
+                  {item.isCustom && (
+                    <button
+                      type="button"
+                      aria-label={`Delete ${item.name}`}
+                      onClick={() => handleDelete(item)}
+                      className="rounded-full border border-rose-400/20 bg-rose-500/10 p-2 text-rose-300 hover:bg-rose-500/20"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      </main>
+    </div>
+  );
+}

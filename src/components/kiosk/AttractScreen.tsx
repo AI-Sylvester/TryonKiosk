@@ -2,15 +2,17 @@
 
 import Image from "next/image";
 import { Camera, Sparkles } from "lucide-react";
-import { GARMENT_CATALOG, SAMPLE_MODELS } from "@/lib/catalog";
+import { SAMPLE_MODELS } from "@/lib/catalog";
 import type { Garment } from "@/lib/types";
 
 interface AttractScreenProps {
+  catalog: Garment[];
   onStart: (preselectedGarment?: Garment) => void;
 }
 
-export function AttractScreen({ onStart }: AttractScreenProps) {
+export function AttractScreen({ catalog, onStart }: AttractScreenProps) {
   const model = SAMPLE_MODELS[0];
+  const featured = catalog.slice(0, 4);
 
   return (
     <div className="relative flex flex-1 items-center justify-center overflow-hidden px-4 py-5 sm:px-8">
@@ -42,7 +44,7 @@ export function AttractScreen({ onStart }: AttractScreenProps) {
 
           {/* 1-Tap Garment Visual Strip (opens mirror with item selected) */}
           <div className="grid w-full max-w-md grid-cols-4 gap-2.5 pt-2">
-            {GARMENT_CATALOG.map((item) => (
+            {featured.map((item) => (
               <button
                 key={item.id}
                 type="button"
@@ -54,6 +56,7 @@ export function AttractScreen({ onStart }: AttractScreenProps) {
                   src={item.imageUrl}
                   alt={item.name}
                   fill
+                  unoptimized={item.imageUrl.startsWith("/api/")}
                   sizes="110px"
                   className="object-contain p-1.5 transition group-hover:scale-105"
                 />
@@ -75,7 +78,7 @@ export function AttractScreen({ onStart }: AttractScreenProps) {
             />
             <div className="absolute inset-x-0 bottom-0 flex items-center justify-between bg-gradient-to-t from-zinc-950/90 via-zinc-950/40 to-transparent p-5">
               <span className="text-sm font-semibold text-white">
-                {GARMENT_CATALOG.length} Styles Ready
+                {catalog.length} Styles Ready
               </span>
               <span className="rounded-full bg-emerald-400/20 px-3 py-1 text-xs font-semibold text-emerald-200 ring-1 ring-emerald-400/40">
                 Live Mirror

@@ -17,7 +17,6 @@ import {
   UserCheck,
   X,
 } from "lucide-react";
-import { GARMENT_CATALOG } from "@/lib/catalog";
 import { evaluatePoseLandmarks } from "@/lib/pose-evaluator";
 import type {
   Garment,
@@ -28,6 +27,7 @@ import type {
 } from "@/lib/types";
 
 interface FittingStudioProps {
+  catalog: Garment[];
   initialPendingGarment?: Garment | null;
   mirrorCamera: boolean;
   autoCaptureHoldMs: number;
@@ -43,11 +43,12 @@ interface FittingStudioProps {
   onSelectHistory: (item: TryOnResultItem) => void;
 }
 
-const CATEGORIES: Array<{ id: GarmentCategory; label: string }> = [
+const ALL_CATEGORIES: Array<{ id: GarmentCategory; label: string }> = [
   { id: "all", label: "All" },
   { id: "outerwear", label: "Outerwear" },
   { id: "tops", label: "Tops" },
   { id: "dresses", label: "Dresses" },
+  { id: "bottoms", label: "Bottoms" },
 ];
 
 const INITIAL_POSE: PoseStatus = {
@@ -61,6 +62,7 @@ const INITIAL_POSE: PoseStatus = {
 };
 
 export function FittingStudio({
+  catalog,
   initialPendingGarment = null,
   mirrorCamera,
   autoCaptureHoldMs,
@@ -111,10 +113,17 @@ export function FittingStudio({
     pendingGarmentRef.current = pendingGarment;
   }, [pendingGarment]);
 
+  const visibleCategories = useMemo(() => {
+    const present = new Set(catalog.map((g) => g.category));
+    return ALL_CATEGORIES.filter(
+      (c) => c.id === "all" || present.has(c.id)
+    );
+  }, [catalog]);
+
   const filteredGarments = useMemo(() => {
-    if (category === "all") return GARMENT_CATALOG;
-    return GARMENT_CATALOG.filter((g) => g.category === category);
-  }, [category]);
+    if (category === "all") return catalog;
+    return catalog.filter((g) => g.category === category);
+  }, [catalog, category]);
 
   const stopStream = useCallback(() => {
     if (streamRef.current) {
@@ -745,7 +754,7 @@ export function FittingStudio({
         <aside className="flex flex-col gap-3 rounded-3xl border border-white/10 bg-zinc-900/75 p-3 sm:p-4 lg:col-span-5 lg:min-h-0 lg:overflow-hidden">
           {/* Category Filter Pills */}
           <div className="flex shrink-0 flex-wrap items-center gap-2">
-            {CATEGORIES.map((cat) => (
+            {visibleCategories.map((cat) => (
               <button
                 key={cat.id}
                 type="button"
@@ -782,6 +791,7 @@ export function FittingStudio({
                       src={garment.imageUrl}
                       alt={garment.name}
                       fill
+                      unoptimized={garment.imageUrl.startsWith("/api/")}
                       sizes="(max-width: 1024px) 45vw, 220px"
                       className="object-contain p-2 transition duration-200 group-hover:scale-105"
                     />

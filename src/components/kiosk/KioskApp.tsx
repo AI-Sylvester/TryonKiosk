@@ -1,8 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AlertTriangle, Clock, RotateCcw, Sparkles } from "lucide-react";
-import { DEFAULT_KIOSK_SETTINGS } from "@/lib/catalog";
+import Link from "next/link";
+import { AlertTriangle, Clock, RotateCcw, Settings, Sparkles } from "lucide-react";
+import { DEFAULT_KIOSK_SETTINGS, GARMENT_CATALOG } from "@/lib/catalog";
 import type { Garment, KioskStep, TryOnResultItem } from "@/lib/types";
 import { AttractScreen } from "./AttractScreen";
 import { FittingStudio } from "./FittingStudio";
@@ -33,6 +34,7 @@ export function KioskApp() {
   const [activeResult, setActiveResult] = useState<TryOnResultItem | null>(null);
   const [errorMessage, setErrorMessage] = useState<string>("");
 
+  const [catalog, setCatalog] = useState<Garment[]>(GARMENT_CATALOG);
   const [providerLabel, setProviderLabel] = useState<string>("AI Try-On");
   const [idleRemainingSec, setIdleRemainingSec] = useState<number>(
     DEFAULT_KIOSK_SETTINGS.idleTimeoutSeconds
@@ -45,6 +47,15 @@ export function KioskApp() {
       .then((data: { activeProviderLabel?: string }) => {
         if (data.activeProviderLabel) {
           setProviderLabel(data.activeProviderLabel);
+        }
+      })
+      .catch(() => undefined);
+
+    fetch("/api/catalog?active=true", { cache: "no-store" })
+      .then((r) => r.json())
+      .then((data: { items?: Garment[] }) => {
+        if (Array.isArray(data.items)) {
+          setCatalog(data.items);
         }
       })
       .catch(() => undefined);
@@ -208,6 +219,15 @@ export function KioskApp() {
                 <span>Reset</span>
               </button>
             )}
+
+            <Link
+              href="/admin"
+              title="Admin Catalog"
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-medium text-zinc-300 transition hover:bg-white/15 hover:text-white"
+            >
+              <Settings className="h-3.5 w-3.5" />
+              <span>Admin</span>
+            </Link>
           </div>
         </div>
       </header>
@@ -231,10 +251,11 @@ export function KioskApp() {
 
       {/* Main Stage */}
       <main className="flex flex-1 flex-col">
-        {step === "idle" && <AttractScreen onStart={handleStart} />}
+        {step === "idle" && <AttractScreen catalog={catalog} onStart={handleStart} />}
 
         {step === "studio" && (
           <FittingStudio
+            catalog={catalog}
             initialPendingGarment={initialPendingGarment}
             mirrorCamera={mirrorCamera}
             autoCaptureHoldMs={DEFAULT_KIOSK_SETTINGS.autoCaptureHoldMs}
