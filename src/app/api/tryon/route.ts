@@ -20,7 +20,7 @@ function decodeDataUrl(dataUrl: string): Buffer {
   return Buffer.from(match[1], "base64");
 }
 
-async function loadPublicAsset(publicUrl: string): Promise<Buffer> {
+async function loadPublicAsset(publicUrl: string, origin: string): Promise<Buffer> {
   if (!publicUrl.startsWith("/")) {
     throw new Error("Invalid local asset path");
   }
@@ -29,11 +29,21 @@ async function loadPublicAsset(publicUrl: string): Promise<Buffer> {
   if (!resolved.startsWith(publicRoot + path.sep)) {
     throw new Error("Disallowed asset path");
   }
-  return fs.readFile(resolved);
+  try {
+    return await fs.readFile(resolved);
+  } catch {
+    // On serverless hosts where public/ assets live on CDN, fetch over HTTP
+    const res = await fetch(`${origin}${publicUrl}`);
+    if (!res.ok) {
+      throw new Error(`Unable to load asset ${publicUrl} (${res.status})`);
+    }
+    return Buffer.from(await res.arrayBuffer());
+  }
 }
 
 export async function POST(req: NextRequest) {
   try {
+    const origin = req.nextUrl.origin;
     const contentType = req.headers.get("content-type") ?? "";
     let sessionId = "";
     let garmentId = "";
@@ -57,7 +67,7 @@ export async function POST(req: NextRequest) {
         }
         personRawBuffer = Buffer.from(await file.arrayBuffer());
       } else if (typeof sampleUrl === "string" && sampleUrl.startsWith("/samples/")) {
-        personRawBuffer = await loadPublicAsset(sampleUrl);
+        personRawBuffer = await loadPublicAsset(sampleUrl, origin);
       }
     } else {
       const body = (await req.json()) as {
@@ -74,7 +84,7 @@ export async function POST(req: NextRequest) {
       if (body.personDataUrl) {
         personRawBuffer = decodeDataUrl(body.personDataUrl);
       } else if (body.personSampleUrl?.startsWith("/samples/")) {
-        personRawBuffer = await loadPublicAsset(body.personSampleUrl);
+        personRawBuffer = await loadPublicAsset(body.personSampleUrl, origin);
       }
     }
 
@@ -104,7 +114,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const garmentRawBuffer = await loadPublicAsset(garment.imageUrl);
+    const garmentRawBuffer = await loadPublicAsset(garment.imageUrl, origin);
     const [personImageBuffer, garmentImageBuffer] = await Promise.all([
       normalizePersonImage(personRawBuffer),
       normalizeGarmentImage(garmentRawBuffer),
@@ -131,7 +141,6 @@ export async function POST(req: NextRequest) {
       imageBuffer: output.imageBuffer,
     });
 
-    const origin = req.nextUrl.origin;
     const sharePath = `/share/${record.sessionId}/${record.id}`;
     const sharePageUrl = `${origin}${sharePath}`;
     const resultImageUrl = `/api/session/${record.sessionId}/${record.id}/image`;

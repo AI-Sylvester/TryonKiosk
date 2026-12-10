@@ -1,10 +1,12 @@
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
+import { getStore } from "@netlify/blobs";
 import type { TryOnProviderId } from "./types";
 
 const SESSION_ROOT = path.join(process.cwd(), ".kiosk-sessions");
 const DEFAULT_TTL_MS = 15 * 60 * 1000; // 15 minutes privacy TTL
+const BLOB_STORE_NAME = "tryon-sessions";
 
 export interface StoredTryOnRecord {
   id: string;
@@ -31,11 +33,43 @@ function assertSafeToken(value: string): string {
   return cleaned;
 }
 
+function getNetlifyBlobStore() {
+  if (!process.env.NETLIFY_BLOBS_CONTEXT) {
+    return null;
+  }
+  try {
+    return getStore({ name: BLOB_STORE_NAME, consistency: "strong" });
+  } catch {
+    return null;
+  }
+}
+
 async function ensureSessionRoot() {
   await fs.mkdir(SESSION_ROOT, { recursive: true });
 }
 
 export async function purgeExpiredSessions(now = Date.now()): Promise<number> {
+  const blobStore = getNetlifyBlobStore();
+  if (blobStore) {
+    // Netlify Blobs checks expiration per record on read; list & purge stale keys opportunistically
+    try {
+      const { blobs } = await blobStore.list({ prefix: "sessions/" });
+      let removed = 0;
+      for (const item of blobs) {
+        const meta = await blobStore.getMetadata(item.key);
+        if (meta === null) continue;
+        const exp = Number(meta.metadata?.expiration ?? 0);
+        if (exp > 0 && exp <= now) {
+          await blobStore.delete(item.key);
+          removed += 1;
+        }
+      }
+      return removed;
+    } catch {
+      return 0;
+    }
+  }
+
   await ensureSessionRoot();
   let removed = 0;
   const entries = await fs.readdir(SESSION_ROOT, { withFileTypes: true });
@@ -78,20 +112,14 @@ export async function saveTryOnResult(params: {
   imageBuffer: Buffer;
   ttlMs?: number;
 }): Promise<StoredTryOnRecord> {
-  await purgeExpiredSessions();
-
   const sessionId = assertSafeToken(params.sessionId);
   const id = crypto.randomUUID().replace(/-/g, "").slice(0, 16);
   const now = Date.now();
   const ttlMs = params.ttlMs ?? DEFAULT_TTL_MS;
+  const expiresMs = now + ttlMs;
   const createdAt = new Date(now).toISOString();
-  const expiresAt = new Date(now + ttlMs).toISOString();
-
-  const sessionDir = path.join(SESSION_ROOT, sessionId);
-  await fs.mkdir(sessionDir, { recursive: true });
-
+  const expiresAt = new Date(expiresMs).toISOString();
   const imageFileName = `${id}.png`;
-  await fs.writeFile(path.join(sessionDir, imageFileName), params.imageBuffer);
 
   const record: StoredTryOnRecord = {
     id,
@@ -110,6 +138,25 @@ export async function saveTryOnResult(params: {
     imageFileName,
   };
 
+  const blobStore = getNetlifyBlobStore();
+  if (blobStore) {
+    const metadata = { expiration: expiresMs };
+    await Promise.all([
+      blobStore.set(
+        `sessions/${sessionId}/${imageFileName}`,
+        new Blob([new Uint8Array(params.imageBuffer)], { type: "image/png" }),
+        { metadata }
+      ),
+      blobStore.setJSON(`sessions/${sessionId}/${id}.json`, record, { metadata }),
+    ]);
+    return record;
+  }
+
+  await purgeExpiredSessions();
+  const sessionDir = path.join(SESSION_ROOT, sessionId);
+  await fs.mkdir(sessionDir, { recursive: true });
+
+  await fs.writeFile(path.join(sessionDir, imageFileName), params.imageBuffer);
   await fs.writeFile(
     path.join(sessionDir, `${id}.json`),
     JSON.stringify(record, null, 2),
@@ -128,10 +175,26 @@ export async function getTryOnRecord(
   sessionId: string,
   resultId: string
 ): Promise<StoredTryOnRecord | null> {
-  await purgeExpiredSessions();
   try {
     const safeSession = assertSafeToken(sessionId);
     const safeResult = assertSafeToken(resultId);
+
+    const blobStore = getNetlifyBlobStore();
+    if (blobStore) {
+      const record = (await blobStore.get(
+        `sessions/${safeSession}/${safeResult}.json`,
+        { type: "json", consistency: "strong" }
+      )) as StoredTryOnRecord | null;
+      if (!record) return null;
+      if (Date.parse(record.expiresAt) <= Date.now()) {
+        await blobStore.delete(`sessions/${safeSession}/${safeResult}.json`);
+        await blobStore.delete(`sessions/${safeSession}/${record.imageFileName}`);
+        return null;
+      }
+      return record;
+    }
+
+    await purgeExpiredSessions();
     const metaPath = path.join(SESSION_ROOT, safeSession, `${safeResult}.json`);
     const raw = await fs.readFile(metaPath, "utf8");
     const record = JSON.parse(raw) as StoredTryOnRecord;
@@ -153,6 +216,15 @@ export async function getTryOnImageBuffer(
 
   try {
     const safeSession = assertSafeToken(sessionId);
+    const blobStore = getNetlifyBlobStore();
+    if (blobStore) {
+      const arr = await blobStore.get(
+        `sessions/${safeSession}/${record.imageFileName}`,
+        { type: "arrayBuffer", consistency: "strong" }
+      );
+      return arr ? Buffer.from(arr) : null;
+    }
+
     const imagePath = path.join(SESSION_ROOT, safeSession, record.imageFileName);
     return await fs.readFile(imagePath);
   } catch {
@@ -163,6 +235,13 @@ export async function getTryOnImageBuffer(
 export async function deleteSession(sessionId: string): Promise<boolean> {
   try {
     const safeSession = assertSafeToken(sessionId);
+    const blobStore = getNetlifyBlobStore();
+    if (blobStore) {
+      const { blobs } = await blobStore.list({ prefix: `sessions/${safeSession}/` });
+      await Promise.all(blobs.map((b) => blobStore.delete(b.key)));
+      return true;
+    }
+
     const sessionDir = path.join(SESSION_ROOT, safeSession);
     await fs.rm(sessionDir, { recursive: true, force: true });
     return true;
