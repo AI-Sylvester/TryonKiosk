@@ -10,3 +10,6 @@
 
 [functions]
   included_files = ["public/garments/**", "public/samples/**"]
+
+[[plugins]]
+  package = "@netlify/plugin-nextjs"
