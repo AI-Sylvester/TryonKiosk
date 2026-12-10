@@ -17,7 +17,15 @@ function getCatalogBlobStore() {
     return null;
   }
   try {
-    return getStore({ name: BLOB_STORE_NAME, consistency: "strong" });
+    return getStore({
+      name: BLOB_STORE_NAME,
+      consistency: "strong",
+      fetch: (input, init) =>
+        fetch(input, {
+          ...init,
+          signal: init?.signal ?? AbortSignal.timeout(4000),
+        }),
+    });
   } catch {
     return null;
   }
@@ -51,10 +59,13 @@ async function readStoredCatalog(): Promise<Garment[] | null> {
   const blobStore = getCatalogBlobStore();
   if (blobStore) {
     try {
-      const data = (await blobStore.get(CATALOG_BLOB_KEY, {
-        type: "json",
-        consistency: "strong",
-      })) as Garment[] | null;
+      const data = (await Promise.race([
+        blobStore.get(CATALOG_BLOB_KEY, {
+          type: "json",
+          consistency: "strong",
+        }),
+        new Promise<null>((resolve) => setTimeout(() => resolve(null), 4500)),
+      ])) as Garment[] | null;
       return Array.isArray(data) ? data : null;
     } catch {
       return null;
