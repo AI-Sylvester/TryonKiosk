@@ -38,7 +38,7 @@ describe("catalog store and admin product controls", () => {
 
     const added = await addCatalogProduct({
       name: "Linen Safari Jacket",
-      brand: "ATELIER VUE",
+      brand: "VirtuMa",
       price: 210,
       category: "outerwear",
       color: "Oatmeal",

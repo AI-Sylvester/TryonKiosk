@@ -30,7 +30,7 @@ export function AdminPanel() {
 
   // Add Product Form State
   const [name, setName] = useState<string>("");
-  const [brand, setBrand] = useState<string>("ATELIER VUE");
+  const [brand, setBrand] = useState<string>("VirtuMa");
   const [price, setPrice] = useState<string>("149");
   const [category, setCategory] = useState<Garment["category"]>("tops");
   const [color, setColor] = useState<string>("");
@@ -106,7 +106,7 @@ export function AdminPanel() {
     try {
       const form = new FormData();
       form.append("name", name.trim());
-      form.append("brand", brand.trim() || "ATELIER VUE");
+      form.append("brand", brand.trim() || "VirtuMa");
       form.append("price", price || "0");
       form.append("category", category);
       form.append("color", color.trim() || "Studio Edit");

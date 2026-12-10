@@ -29,7 +29,7 @@ export async function POST(req: NextRequest) {
   try {
     const form = await req.formData();
     const name = String(form.get("name") ?? "").trim();
-    const brand = String(form.get("brand") ?? "ATELIER VUE").trim();
+    const brand = String(form.get("brand") ?? "VirtuMa").trim();
     const price = Number(form.get("price") ?? 0);
     const rawCat = String(form.get("category") ?? "tops").trim() as Garment["category"];
     const category = VALID_CATEGORIES.has(rawCat) ? rawCat : "tops";

@@ -50,7 +50,7 @@ export function ShareLookClient({
         <div className="mb-4 flex items-center justify-between">
           <div className="inline-flex items-center gap-2 text-xs font-bold tracking-widest text-white uppercase">
             <Sparkles className="h-4 w-4 text-amber-300" />
-            <span>ATELIER VUE</span>
+            <span>VirtuMa</span>
           </div>
           <span className="text-[11px] text-zinc-400">Mobile Fitting Pass</span>
         </div>

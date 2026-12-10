@@ -1,7 +1,7 @@
 import type { Garment, KioskSettings, SampleModel } from "./types";
 
 export const DEFAULT_KIOSK_SETTINGS: KioskSettings = {
-  brandName: "ATELIER VUE",
+  brandName: "VirtuMa",
   tagline: "AI Smart Mirror & Virtual Fitting Room",
   idleTimeoutSeconds: 60,
   autoCaptureHoldMs: 1200,
@@ -23,7 +23,7 @@ export const GARMENT_CATALOG: Garment[] = [
     id: "jacket-denim",
     sku: "AV-OUT-104",
     name: "Selvedge Indigo Trucker Jacket",
-    brand: "ATELIER VUE",
+    brand: "VirtuMa",
     price: 185,
     currency: "USD",
     category: "outerwear",
@@ -40,7 +40,7 @@ export const GARMENT_CATALOG: Garment[] = [
     id: "blazer-camel",
     sku: "AV-OUT-208",
     name: "Tailored Camel Wool Blazer",
-    brand: "ATELIER VUE",
+    brand: "VirtuMa",
     price: 290,
     currency: "USD",
     category: "outerwear",
