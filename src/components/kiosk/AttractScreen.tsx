@@ -1,148 +1,100 @@
 "use client";
 
 import Image from "next/image";
-import { Camera, QrCode, ShieldCheck, Sparkles, Shirt } from "lucide-react";
+import { Camera, Sparkles } from "lucide-react";
 import { GARMENT_CATALOG, SAMPLE_MODELS } from "@/lib/catalog";
+import type { Garment } from "@/lib/types";
 
 interface AttractScreenProps {
-  brandName: string;
-  tagline: string;
-  onStart: () => void;
-  onQuickDemo: () => void;
+  onStartCamera: () => void;
+  onStartDemo: (garment?: Garment) => void;
 }
 
 export function AttractScreen({
-  brandName,
-  tagline,
-  onStart,
-  onQuickDemo,
+  onStartCamera,
+  onStartDemo,
 }: AttractScreenProps) {
-  const featuredModel = SAMPLE_MODELS[0];
-  const featuredGarments = GARMENT_CATALOG.slice(0, 3);
+  const model = SAMPLE_MODELS[0];
 
   return (
-    <div className="relative flex flex-1 flex-col justify-between overflow-hidden px-5 py-6 sm:px-10 sm:py-10">
-      {/* Ambient backdrop glow */}
-      <div className="pointer-events-none absolute -top-32 left-1/2 h-96 w-96 -translate-x-1/2 rounded-full bg-amber-400/10 blur-3xl" />
-      <div className="pointer-events-none absolute -bottom-32 right-0 h-96 w-96 rounded-full bg-emerald-400/10 blur-3xl" />
+    <div className="relative flex flex-1 items-center justify-center overflow-hidden px-4 py-5 sm:px-8">
+      {/* Subtle studio ambient glow */}
+      <div className="pointer-events-none absolute -top-24 left-1/3 h-80 w-80 rounded-full bg-amber-300/10 blur-3xl" />
+      <div className="pointer-events-none absolute -bottom-24 right-1/4 h-80 w-80 rounded-full bg-emerald-400/10 blur-3xl" />
 
-      <div className="mx-auto grid w-full max-w-6xl flex-1 items-center gap-8 lg:grid-cols-12">
-        {/* Left: Editorial Hero & CTA */}
-        <div className="flex flex-col gap-6 lg:col-span-7">
-          <div className="inline-flex w-fit items-center gap-2 rounded-full border border-white/15 bg-white/5 px-4 py-1.5 text-xs font-medium tracking-widest text-amber-200 uppercase">
+      <div className="mx-auto grid w-full max-w-6xl items-center gap-6 lg:grid-cols-12">
+        {/* Visual Hero Poster */}
+        <div className="flex flex-col items-center gap-6 text-center lg:col-span-6 lg:items-start lg:text-left">
+          <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3.5 py-1 text-xs font-semibold tracking-widest text-amber-200 uppercase">
             <Sparkles className="h-3.5 w-3.5" />
-            <span>{tagline}</span>
+            <span>Virtual Fitting Mirror</span>
           </div>
 
-          <h1 className="text-4xl font-semibold tracking-tight text-white sm:text-6xl lg:leading-[1.06]">
-            See the fit{" "}
-            <span className="bg-gradient-to-r from-amber-200 via-stone-100 to-emerald-200 bg-clip-text text-transparent">
-              before you step
-            </span>{" "}
-            into the fitting room.
+          <h1 className="text-4xl font-semibold tracking-tight text-white sm:text-6xl lg:leading-[1.04]">
+            Try any look in seconds.
           </h1>
 
-          <p className="max-w-xl text-base leading-relaxed text-zinc-300 sm:text-lg">
-            {brandName} Smart Mirror guides your posture, captures a studio-ready
-            portrait in seconds, and lets you try curated pieces side-by-side—no
-            app download required.
-          </p>
-
-          {/* 3-step visual flow */}
-          <div className="grid gap-3 sm:grid-cols-3">
-            <div className="rounded-2xl border border-white/10 bg-zinc-900/70 p-4">
-              <Camera className="mb-2 h-5 w-5 text-amber-300" />
-              <div className="text-sm font-semibold text-white">1. Guided Capture</div>
-              <p className="mt-1 text-xs text-zinc-400">
-                Pose check + hands-free 3s auto-shutter.
-              </p>
-            </div>
-            <div className="rounded-2xl border border-white/10 bg-zinc-900/70 p-4">
-              <Shirt className="mb-2 h-5 w-5 text-emerald-300" />
-              <div className="text-sm font-semibold text-white">2. Pick Pieces</div>
-              <p className="mt-1 text-xs text-zinc-400">
-                Swap jackets, knits, and dresses instantly.
-              </p>
-            </div>
-            <div className="rounded-2xl border border-white/10 bg-zinc-900/70 p-4">
-              <QrCode className="mb-2 h-5 w-5 text-sky-300" />
-              <div className="text-sm font-semibold text-white">3. Scan &amp; Keep</div>
-              <p className="mt-1 text-xs text-zinc-400">
-                Compare looks and scan QR to save to phone.
-              </p>
-            </div>
-          </div>
-
-          {/* Primary Kiosk Touch Buttons */}
-          <div className="flex flex-col gap-3 pt-2 sm:flex-row sm:items-center">
+          {/* 2 Giant Touch CTAs */}
+          <div className="flex w-full max-w-md flex-col gap-3 sm:flex-row">
             <button
               type="button"
-              onClick={onStart}
-              className="inline-flex min-h-14 items-center justify-center gap-3 rounded-2xl bg-white px-8 py-4 text-base font-semibold text-zinc-950 shadow-lg shadow-white/10 transition hover:bg-amber-100 active:scale-[0.99]"
+              onClick={onStartCamera}
+              className="inline-flex min-h-16 flex-1 items-center justify-center gap-3 rounded-2xl bg-white px-7 py-4 text-base font-semibold text-zinc-950 shadow-xl shadow-white/10 transition hover:bg-amber-100 active:scale-[0.98]"
             >
               <Camera className="h-5 w-5" />
-              <span>Tap to Start Fitting</span>
+              <span>Tap to Try On</span>
             </button>
 
             <button
               type="button"
-              onClick={onQuickDemo}
-              className="inline-flex min-h-14 items-center justify-center gap-2 rounded-2xl border border-white/15 bg-white/5 px-6 py-4 text-sm font-medium text-zinc-200 transition hover:bg-white/10 active:scale-[0.99]"
+              onClick={() => onStartDemo()}
+              className="inline-flex min-h-16 items-center justify-center gap-2 rounded-2xl border border-white/20 bg-white/5 px-6 py-4 text-sm font-semibold text-white transition hover:bg-white/10 active:scale-[0.98]"
             >
               <Sparkles className="h-4 w-4 text-amber-300" />
-              <span>Try with Studio Model</span>
+              <span>Quick Demo</span>
             </button>
           </div>
 
-          <div className="flex items-center gap-2 text-xs text-zinc-400">
-            <ShieldCheck className="h-4 w-4 text-emerald-400" />
-            <span>
-              Privacy-first: Captured photos automatically purge when your session
-              ends or times out.
-            </span>
+          {/* Mini Garment Visual Strip */}
+          <div className="grid w-full max-w-md grid-cols-4 gap-2.5 pt-2">
+            {GARMENT_CATALOG.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => onStartDemo(item)}
+                title={item.name}
+                className="group relative aspect-[3/4] overflow-hidden rounded-2xl border border-white/15 bg-stone-100 transition hover:border-amber-300"
+              >
+                <Image
+                  src={item.imageUrl}
+                  alt={item.name}
+                  fill
+                  sizes="110px"
+                  className="object-contain p-1.5 transition group-hover:scale-105"
+                />
+              </button>
+            ))}
           </div>
         </div>
 
-        {/* Right: Visual Showcase Card */}
-        <div className="lg:col-span-5">
-          <div className="relative mx-auto max-w-sm rounded-3xl border border-white/15 bg-zinc-900/80 p-3 shadow-2xl">
-            <div className="relative aspect-[3/4] overflow-hidden rounded-2xl bg-zinc-800">
-              <Image
-                src={featuredModel.imageUrl}
-                alt={featuredModel.label}
-                fill
-                sizes="(max-width: 1024px) 100vw, 400px"
-                className="object-cover"
-                priority
-              />
-              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-zinc-950/90 via-zinc-950/40 to-transparent p-4">
-                <div className="text-[11px] font-semibold tracking-widest text-emerald-300 uppercase">
-                  Ready for AI Fitting
-                </div>
-                <div className="mt-1 text-sm font-medium text-white">
-                  {GARMENT_CATALOG.length} curated pieces available now
-                </div>
-              </div>
-            </div>
-
-            {/* Floating garment thumbnails */}
-            <div className="mt-3 grid grid-cols-3 gap-2">
-              {featuredGarments.map((item) => (
-                <div
-                  key={item.id}
-                  className="overflow-hidden rounded-xl border border-white/10 bg-stone-100 p-1"
-                >
-                  <div className="relative aspect-[3/4]">
-                    <Image
-                      src={item.imageUrl}
-                      alt={item.name}
-                      fill
-                      sizes="120px"
-                      className="object-contain"
-                    />
-                  </div>
-                </div>
-              ))}
+        {/* Large Visual Model Showcase */}
+        <div className="lg:col-span-6">
+          <div className="relative mx-auto aspect-[3/4] w-full max-w-[380px] overflow-hidden rounded-3xl border border-white/15 bg-zinc-900 shadow-2xl sm:max-w-[420px]">
+            <Image
+              src={model.imageUrl}
+              alt={model.label}
+              fill
+              sizes="(max-width: 1024px) 90vw, 420px"
+              className="object-cover"
+              priority
+            />
+            <div className="absolute inset-x-0 bottom-0 flex items-center justify-between bg-gradient-to-t from-zinc-950/90 via-zinc-950/40 to-transparent p-5">
+              <span className="text-sm font-semibold text-white">
+                {GARMENT_CATALOG.length} Styles Ready
+              </span>
+              <span className="rounded-full bg-emerald-400/20 px-3 py-1 text-xs font-semibold text-emerald-200 ring-1 ring-emerald-400/40">
+                Live Mirror
+              </span>
             </div>
           </div>
         </div>

@@ -1,10 +1,4 @@
-export type KioskStep =
-  | "idle"
-  | "capture"
-  | "review"
-  | "catalog"
-  | "generating"
-  | "result";
+export type KioskStep = "idle" | "studio";
 
 export type GarmentCategory = "all" | "tops" | "outerwear" | "dresses";
 
