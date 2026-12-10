@@ -16,6 +16,7 @@
 # next.js
 /.next/
 /out/
+/.kiosk-sessions/
 
 # production
 /build

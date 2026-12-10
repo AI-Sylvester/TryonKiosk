@@ -1,0 +1,166 @@
+import { promises as fs } from "node:fs";
+import path from "node:path";
+import { NextRequest, NextResponse } from "next/server";
+import QRCode from "qrcode";
+import { getGarmentById } from "@/lib/catalog";
+import { saveTryOnResult } from "@/lib/session-store";
+import {
+  normalizeGarmentImage,
+  normalizePersonImage,
+  resolveActiveProvider,
+} from "@/lib/tryon/providers";
+
+const MAX_UPLOAD_BYTES = 12 * 1024 * 1024; // 12 MB
+
+function decodeDataUrl(dataUrl: string): Buffer {
+  const match = /^data:image\/[a-zA-Z0-9+.-]+;base64,(.+)$/.exec(dataUrl);
+  if (!match) {
+    throw new Error("Invalid base64 image data URL");
+  }
+  return Buffer.from(match[1], "base64");
+}
+
+async function loadPublicAsset(publicUrl: string): Promise<Buffer> {
+  if (!publicUrl.startsWith("/")) {
+    throw new Error("Invalid local asset path");
+  }
+  const publicRoot = path.resolve(process.cwd(), "public");
+  const resolved = path.resolve(publicRoot, publicUrl.slice(1));
+  if (!resolved.startsWith(publicRoot + path.sep)) {
+    throw new Error("Disallowed asset path");
+  }
+  return fs.readFile(resolved);
+}
+
+export async function POST(req: NextRequest) {
+  try {
+    const contentType = req.headers.get("content-type") ?? "";
+    let sessionId = "";
+    let garmentId = "";
+    let requestedProvider: string | null = null;
+    let personRawBuffer: Buffer | null = null;
+
+    if (contentType.includes("multipart/form-data")) {
+      const form = await req.formData();
+      sessionId = String(form.get("sessionId") ?? "");
+      garmentId = String(form.get("garmentId") ?? "");
+      requestedProvider = form.get("provider") ? String(form.get("provider")) : null;
+
+      const file = form.get("personImage");
+      const sampleUrl = form.get("personSampleUrl");
+      if (file instanceof File && file.size > 0) {
+        if (file.size > MAX_UPLOAD_BYTES) {
+          return NextResponse.json(
+            { error: "Captured photo exceeds 12MB size limit." },
+            { status: 413 }
+          );
+        }
+        personRawBuffer = Buffer.from(await file.arrayBuffer());
+      } else if (typeof sampleUrl === "string" && sampleUrl.startsWith("/samples/")) {
+        personRawBuffer = await loadPublicAsset(sampleUrl);
+      }
+    } else {
+      const body = (await req.json()) as {
+        sessionId?: string;
+        garmentId?: string;
+        provider?: string;
+        personDataUrl?: string;
+        personSampleUrl?: string;
+      };
+      sessionId = body.sessionId ?? "";
+      garmentId = body.garmentId ?? "";
+      requestedProvider = body.provider ?? null;
+
+      if (body.personDataUrl) {
+        personRawBuffer = decodeDataUrl(body.personDataUrl);
+      } else if (body.personSampleUrl?.startsWith("/samples/")) {
+        personRawBuffer = await loadPublicAsset(body.personSampleUrl);
+      }
+    }
+
+    if (!sessionId || !/^[a-zA-Z0-9_-]{6,64}$/.test(sessionId)) {
+      return NextResponse.json(
+        { error: "Missing or invalid kiosk sessionId." },
+        { status: 400 }
+      );
+    }
+
+    const garment = getGarmentById(garmentId);
+    if (!garment) {
+      return NextResponse.json({ error: "Selected garment not found." }, { status: 404 });
+    }
+
+    if (!personRawBuffer || personRawBuffer.byteLength === 0) {
+      return NextResponse.json(
+        { error: "No captured or sample person image provided." },
+        { status: 400 }
+      );
+    }
+
+    if (personRawBuffer.byteLength > MAX_UPLOAD_BYTES) {
+      return NextResponse.json(
+        { error: "Captured photo exceeds 12MB size limit." },
+        { status: 413 }
+      );
+    }
+
+    const garmentRawBuffer = await loadPublicAsset(garment.imageUrl);
+    const [personImageBuffer, garmentImageBuffer] = await Promise.all([
+      normalizePersonImage(personRawBuffer),
+      normalizeGarmentImage(garmentRawBuffer),
+    ]);
+
+    const provider = resolveActiveProvider(requestedProvider);
+    const output = await provider.run({
+      personImageBuffer,
+      garment,
+      garmentImageBuffer,
+    });
+
+    const record = await saveTryOnResult({
+      sessionId,
+      garmentId: garment.id,
+      garmentName: garment.name,
+      garmentBrand: garment.brand,
+      garmentPrice: garment.price,
+      garmentCurrency: garment.currency,
+      garmentImageUrl: garment.imageUrl,
+      provider: output.provider,
+      modeLabel: output.modeLabel,
+      elapsedMs: output.elapsedMs,
+      imageBuffer: output.imageBuffer,
+    });
+
+    const origin = req.nextUrl.origin;
+    const sharePath = `/share/${record.sessionId}/${record.id}`;
+    const sharePageUrl = `${origin}${sharePath}`;
+    const resultImageUrl = `/api/session/${record.sessionId}/${record.id}/image`;
+
+    const qrDataUrl = await QRCode.toDataURL(sharePageUrl, {
+      margin: 1,
+      width: 280,
+      color: {
+        dark: "#09090b",
+        light: "#ffffff",
+      },
+    });
+
+    return NextResponse.json({
+      id: record.id,
+      sessionId: record.sessionId,
+      garment,
+      provider: record.provider,
+      modeLabel: record.modeLabel,
+      resultImageUrl,
+      sharePageUrl,
+      qrDataUrl,
+      elapsedMs: record.elapsedMs,
+      createdAt: record.createdAt,
+      expiresAt: record.expiresAt,
+    });
+  } catch (error) {
+    const message =
+      error instanceof Error ? error.message : "Failed to generate try-on preview";
+    return NextResponse.json({ error: message }, { status: 500 });
+  }
+}
