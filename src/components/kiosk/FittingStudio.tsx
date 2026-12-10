@@ -12,13 +12,12 @@ import {
   QrCode,
   RefreshCw,
   SlidersHorizontal,
-  Sparkles,
   Timer,
   Upload,
   UserCheck,
   X,
 } from "lucide-react";
-import { GARMENT_CATALOG, SAMPLE_MODELS } from "@/lib/catalog";
+import { GARMENT_CATALOG } from "@/lib/catalog";
 import { evaluatePoseLandmarks } from "@/lib/pose-evaluator";
 import type {
   Garment,
@@ -29,7 +28,7 @@ import type {
 } from "@/lib/types";
 
 interface FittingStudioProps {
-  initialMode: "camera" | "demo";
+  initialPendingGarment?: Garment | null;
   mirrorCamera: boolean;
   autoCaptureHoldMs: number;
   autoCaptureCountdownSec: number;
@@ -62,7 +61,7 @@ const INITIAL_POSE: PoseStatus = {
 };
 
 export function FittingStudio({
-  initialMode,
+  initialPendingGarment = null,
   mirrorCamera,
   autoCaptureHoldMs,
   autoCaptureCountdownSec,
@@ -82,7 +81,7 @@ export function FittingStudio({
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const [stageMode, setStageMode] = useState<"camera" | "portrait">(
-    initialMode === "camera" && !capturedPhotoSrc ? "camera" : "portrait"
+    !capturedPhotoSrc ? "camera" : "portrait"
   );
   const [cameraState, setCameraState] = useState<
     "starting" | "ready" | "denied" | "unavailable"
@@ -96,7 +95,9 @@ export function FittingStudio({
   const [countdown, setCountdown] = useState<number | null>(null);
 
   const [category, setCategory] = useState<GarmentCategory>("all");
-  const [pendingGarment, setPendingGarment] = useState<Garment | null>(null);
+  const [pendingGarment, setPendingGarment] = useState<Garment | null>(
+    initialPendingGarment
+  );
   const [compareSlider, setCompareSlider] = useState<boolean>(false);
   const [sliderPercent, setSliderPercent] = useState<number>(78);
   const [qrModalOpen, setQrModalOpen] = useState<boolean>(false);
@@ -455,14 +456,6 @@ export function FittingStudio({
                       </button>
                       <button
                         type="button"
-                        onClick={() => commitPhoto(SAMPLE_MODELS[0].imageUrl)}
-                        className="inline-flex min-h-12 items-center gap-2 rounded-2xl border border-white/20 bg-white/10 px-5 py-3 text-sm font-semibold text-white transition hover:bg-white/20"
-                      >
-                        <Sparkles className="h-4 w-4 text-amber-300" />
-                        <span>Use Demo Model</span>
-                      </button>
-                      <button
-                        type="button"
                         onClick={() => setCameraRetryTick((n) => n + 1)}
                         className="inline-flex min-h-12 items-center gap-2 rounded-2xl border border-white/15 px-4 py-3 text-sm text-zinc-200 hover:bg-white/10"
                       >
@@ -664,14 +657,6 @@ export function FittingStudio({
                   >
                     <Upload className="h-3.5 w-3.5" />
                     <span>Upload</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => commitPhoto(SAMPLE_MODELS[0].imageUrl)}
-                    className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3.5 py-2 text-xs font-medium text-amber-200 hover:bg-white/10"
-                  >
-                    <Sparkles className="h-3.5 w-3.5" />
-                    <span>Demo Model</span>
                   </button>
                 </>
               ) : (

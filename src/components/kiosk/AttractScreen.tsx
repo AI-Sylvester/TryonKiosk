@@ -6,14 +6,10 @@ import { GARMENT_CATALOG, SAMPLE_MODELS } from "@/lib/catalog";
 import type { Garment } from "@/lib/types";
 
 interface AttractScreenProps {
-  onStartCamera: () => void;
-  onStartDemo: (garment?: Garment) => void;
+  onStart: (preselectedGarment?: Garment) => void;
 }
 
-export function AttractScreen({
-  onStartCamera,
-  onStartDemo,
-}: AttractScreenProps) {
+export function AttractScreen({ onStart }: AttractScreenProps) {
   const model = SAMPLE_MODELS[0];
 
   return (
@@ -34,35 +30,24 @@ export function AttractScreen({
             Try any look in seconds.
           </h1>
 
-          {/* 2 Giant Touch CTAs */}
-          <div className="flex w-full max-w-md flex-col gap-3 sm:flex-row">
-            <button
-              type="button"
-              onClick={onStartCamera}
-              className="inline-flex min-h-16 flex-1 items-center justify-center gap-3 rounded-2xl bg-white px-7 py-4 text-base font-semibold text-zinc-950 shadow-xl shadow-white/10 transition hover:bg-amber-100 active:scale-[0.98]"
-            >
-              <Camera className="h-5 w-5" />
-              <span>Tap to Try On</span>
-            </button>
+          {/* Single Primary Touch CTA */}
+          <button
+            type="button"
+            onClick={() => onStart()}
+            className="inline-flex min-h-16 w-full max-w-sm items-center justify-center gap-3 rounded-2xl bg-white px-8 py-4 text-lg font-semibold text-zinc-950 shadow-xl shadow-white/10 transition hover:bg-amber-100 active:scale-[0.98]"
+          >
+            <Camera className="h-5 w-5" />
+            <span>Tap to Try On</span>
+          </button>
 
-            <button
-              type="button"
-              onClick={() => onStartDemo()}
-              className="inline-flex min-h-16 items-center justify-center gap-2 rounded-2xl border border-white/20 bg-white/5 px-6 py-4 text-sm font-semibold text-white transition hover:bg-white/10 active:scale-[0.98]"
-            >
-              <Sparkles className="h-4 w-4 text-amber-300" />
-              <span>Quick Demo</span>
-            </button>
-          </div>
-
-          {/* Mini Garment Visual Strip */}
+          {/* 1-Tap Garment Visual Strip (opens mirror with item selected) */}
           <div className="grid w-full max-w-md grid-cols-4 gap-2.5 pt-2">
             {GARMENT_CATALOG.map((item) => (
               <button
                 key={item.id}
                 type="button"
-                onClick={() => onStartDemo(item)}
-                title={item.name}
+                onClick={() => onStart(item)}
+                title={`Try ${item.name}`}
                 className="group relative aspect-[3/4] overflow-hidden rounded-2xl border border-white/15 bg-stone-100 transition hover:border-amber-300"
               >
                 <Image
@@ -77,7 +62,7 @@ export function AttractScreen({
           </div>
         </div>
 
-        {/* Large Visual Model Showcase */}
+        {/* Large Visual Showcase */}
         <div className="lg:col-span-6">
           <div className="relative mx-auto aspect-[3/4] w-full max-w-[380px] overflow-hidden rounded-3xl border border-white/15 bg-zinc-900 shadow-2xl sm:max-w-[420px]">
             <Image

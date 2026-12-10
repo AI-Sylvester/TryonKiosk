@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AlertTriangle, Clock, RotateCcw, Sparkles } from "lucide-react";
-import { DEFAULT_KIOSK_SETTINGS, SAMPLE_MODELS } from "@/lib/catalog";
+import { DEFAULT_KIOSK_SETTINGS } from "@/lib/catalog";
 import type { Garment, KioskStep, TryOnResultItem } from "@/lib/types";
 import { AttractScreen } from "./AttractScreen";
 import { FittingStudio } from "./FittingStudio";
@@ -16,9 +16,8 @@ function makeSessionId(): string {
 
 export function KioskApp() {
   const [step, setStep] = useState<KioskStep>("idle");
-  const [studioInitialMode, setStudioInitialMode] = useState<"camera" | "demo">(
-    "camera"
-  );
+  const [initialPendingGarment, setInitialPendingGarment] =
+    useState<Garment | null>(null);
   const [sessionId, setSessionId] = useState<string>("");
   const [mirrorCamera, setMirrorCamera] = useState<boolean>(
     DEFAULT_KIOSK_SETTINGS.mirrorCamera
@@ -54,6 +53,7 @@ export function KioskApp() {
   const resetSession = useCallback(async () => {
     const closingId = sessionId;
     setStep("idle");
+    setInitialPendingGarment(null);
     setCapturedPhotoSrc("");
     setIsGenerating(false);
     setGeneratingGarment(null);
@@ -150,29 +150,14 @@ export function KioskApp() {
     [sessionId]
   );
 
-  const handleStartCamera = () => {
+  const handleStart = (preselectedGarment?: Garment) => {
     if (!sessionId) setSessionId(makeSessionId());
-    setStudioInitialMode("camera");
+    setInitialPendingGarment(preselectedGarment ?? null);
     setCapturedPhotoSrc("");
     setActiveResult(null);
     setHistory([]);
     setErrorMessage("");
     setStep("studio");
-  };
-
-  const handleStartDemo = (preselectedGarment?: Garment) => {
-    const activeSessionId = sessionId || makeSessionId();
-    if (!sessionId) setSessionId(activeSessionId);
-    const modelSrc = SAMPLE_MODELS[0].imageUrl;
-    setStudioInitialMode("demo");
-    setCapturedPhotoSrc(modelSrc);
-    setActiveResult(null);
-    setHistory([]);
-    setErrorMessage("");
-    setStep("studio");
-    if (preselectedGarment) {
-      runTryOn(modelSrc, preselectedGarment);
-    }
   };
 
   const handlePhotoReady = (
@@ -246,16 +231,11 @@ export function KioskApp() {
 
       {/* Main Stage */}
       <main className="flex flex-1 flex-col">
-        {step === "idle" && (
-          <AttractScreen
-            onStartCamera={handleStartCamera}
-            onStartDemo={handleStartDemo}
-          />
-        )}
+        {step === "idle" && <AttractScreen onStart={handleStart} />}
 
         {step === "studio" && (
           <FittingStudio
-            initialMode={studioInitialMode}
+            initialPendingGarment={initialPendingGarment}
             mirrorCamera={mirrorCamera}
             autoCaptureHoldMs={DEFAULT_KIOSK_SETTINGS.autoCaptureHoldMs}
             autoCaptureCountdownSec={
