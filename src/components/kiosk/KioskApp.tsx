@@ -3,8 +3,17 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { AlertTriangle, Lock, RotateCcw, Sparkles } from "lucide-react";
-import { DEFAULT_KIOSK_SETTINGS, GARMENT_CATALOG } from "@/lib/catalog";
-import type { Garment, GarmentVariant, TryOnResultItem } from "@/lib/types";
+import {
+  DEFAULT_KIOSK_SETTINGS,
+  DEFAULT_UI_SETTINGS,
+  GARMENT_CATALOG,
+} from "@/lib/catalog";
+import type {
+  AppUiSettings,
+  Garment,
+  GarmentVariant,
+  TryOnResultItem,
+} from "@/lib/types";
 import { FairytaleBackdrop } from "./FairytaleBackdrop";
 import { FullscreenMirror } from "./FullscreenMirror";
 import { FloatingGenieHero } from "./GenieCompanions";
@@ -36,6 +45,9 @@ export function KioskApp() {
   const [activeResult, setActiveResult] = useState<TryOnResultItem | null>(null);
   const [errorMessage, setErrorMessage] = useState<string>("");
   const [catalog, setCatalog] = useState<Garment[]>(GARMENT_CATALOG);
+  const [uiSettings, setUiSettings] = useState<AppUiSettings>(
+    DEFAULT_UI_SETTINGS
+  );
   const lastActivityRef = useRef<number>(0);
 
   useEffect(() => {
@@ -44,6 +56,15 @@ export function KioskApp() {
       .then((data: { items?: Garment[] }) => {
         if (Array.isArray(data.items) && data.items.length > 0) {
           setCatalog(data.items);
+        }
+      })
+      .catch(() => undefined);
+
+    fetch("/api/settings", { cache: "no-store" })
+      .then((r) => r.json())
+      .then((data: { settings?: AppUiSettings }) => {
+        if (data.settings) {
+          setUiSettings(data.settings);
         }
       })
       .catch(() => undefined);
@@ -197,18 +218,35 @@ export function KioskApp() {
     }
   };
 
+  const isLight = uiSettings.colorMode === "light";
+  const isGenie = uiSettings.themeStyle === "genie";
+
   return (
-    <div className="relative flex min-h-dvh w-full flex-col overflow-x-hidden bg-[#070A20] text-slate-100">
+    <div
+      className={`relative flex min-h-dvh w-full flex-col overflow-x-hidden ${
+        isLight ? "bg-slate-50 text-slate-900" : "bg-[#070A20] text-slate-100"
+      }`}
+    >
       {view === "products" || view === "thankyou" ? (
-        <FairytaleBackdrop showCastle />
+        <FairytaleBackdrop
+          showCastle
+          themeStyle={uiSettings.themeStyle}
+          colorMode={uiSettings.colorMode}
+        />
       ) : null}
 
       {/* Minimal Floating Top Bar aligned with container */}
       <header className="pointer-events-none fixed inset-x-0 top-0 z-30">
         <div className="mx-auto flex w-full max-w-6xl items-center justify-between px-4 py-3.5 sm:px-8">
-          <span className="inline-flex h-10 items-center gap-2 rounded-full border border-white/15 bg-[#090F2E]/75 px-4 text-xs font-bold tracking-widest text-white shadow-lg backdrop-blur-xl">
-            <Sparkles className="h-3.5 w-3.5 text-amber-200" />
-            <span className="fairy-shimmer-text">
+          <span
+            className={`inline-flex h-10 items-center gap-2 rounded-full border px-4 text-xs font-bold tracking-widest shadow-lg backdrop-blur-xl ${
+              isLight
+                ? "border-slate-200/90 bg-white/85 text-slate-900"
+                : "border-white/15 bg-[#090F2E]/75 text-white"
+            }`}
+          >
+            <Sparkles className="h-3.5 w-3.5 text-amber-400" />
+            <span className={isGenie && !isLight ? "fairy-shimmer-text" : ""}>
               {DEFAULT_KIOSK_SETTINGS.brandName}
             </span>
           </span>
@@ -218,7 +256,11 @@ export function KioskApp() {
               <button
                 type="button"
                 onClick={resetSession}
-                className="inline-flex h-10 items-center gap-1.5 rounded-full border border-white/15 bg-[#090F2E]/75 px-4 text-xs font-semibold text-cyan-100 shadow-lg backdrop-blur-xl transition hover:border-cyan-300/40 hover:bg-[#131C52]"
+                className={`inline-flex h-10 items-center gap-1.5 rounded-full border px-4 text-xs font-semibold shadow-lg backdrop-blur-xl transition ${
+                  isLight
+                    ? "border-slate-200/90 bg-white/85 text-slate-800 hover:bg-slate-100"
+                    : "border-white/15 bg-[#090F2E]/75 text-cyan-100 hover:border-cyan-300/40 hover:bg-[#131C52]"
+                }`}
               >
                 <RotateCcw className="h-3.5 w-3.5" />
                 <span>Reset</span>
@@ -229,7 +271,11 @@ export function KioskApp() {
               href="/admin"
               aria-label="Admin"
               title="Admin"
-              className="flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-[#090F2E]/75 text-cyan-100/70 shadow-lg backdrop-blur-xl transition hover:border-cyan-300/40 hover:bg-[#131C52] hover:text-white"
+              className={`flex h-10 w-10 items-center justify-center rounded-full border shadow-lg backdrop-blur-xl transition ${
+                isLight
+                  ? "border-slate-200/90 bg-white/85 text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                  : "border-white/15 bg-[#090F2E]/75 text-cyan-100/70 hover:border-cyan-300/40 hover:bg-[#131C52] hover:text-white"
+              }`}
             >
               <Lock className="h-3.5 w-3.5" />
             </Link>
@@ -258,6 +304,8 @@ export function KioskApp() {
       {view === "terms" && (
         <TermsPopup
           accepted={termsAccepted}
+          themeStyle={uiSettings.themeStyle}
+          colorMode={uiSettings.colorMode}
           onToggleAccepted={setTermsAccepted}
           onProceed={handleProceedFromTerms}
         />
@@ -268,6 +316,9 @@ export function KioskApp() {
         <ProductSelector
           catalog={catalog}
           hasCapturedPhoto={Boolean(capturedPhotoSrc)}
+          themeStyle={uiSettings.themeStyle}
+          colorMode={uiSettings.colorMode}
+          deviceMode={uiSettings.deviceMode}
           onTryProduct={handleTryProduct}
         />
       )}
@@ -278,6 +329,7 @@ export function KioskApp() {
           selectedGarment={selectedGarment}
           selectedVariant={selectedVariant}
           selectedSize={selectedSize}
+          uiSettings={uiSettings}
           mirrorCamera={DEFAULT_KIOSK_SETTINGS.mirrorCamera}
           autoCaptureHoldMs={DEFAULT_KIOSK_SETTINGS.autoCaptureHoldMs}
           autoCaptureCountdownSec={
@@ -299,14 +351,28 @@ export function KioskApp() {
         />
       )}
 
-      {/* Brief Warm Genie Farewell Screen before returning to Terms */}
+      {/* Brief Warm Farewell Screen before returning to Terms */}
       {view === "thankyou" && (
         <div className="relative z-10 flex flex-1 flex-col items-center justify-center gap-4 px-6 text-center">
-          <FloatingGenieHero size="lg" />
-          <h2 className="fairy-shimmer-text text-3xl font-bold sm:text-4xl">
+          {isGenie ? (
+            <FloatingGenieHero size="lg" />
+          ) : (
+            <div className="flex h-16 w-16 items-center justify-center rounded-full border border-amber-400/35 bg-amber-400/15">
+              <Sparkles className="h-8 w-8 text-amber-400" />
+            </div>
+          )}
+          <h2
+            className={`text-3xl font-bold sm:text-4xl ${
+              isGenie && !isLight ? "fairy-shimmer-text" : ""
+            }`}
+          >
             Dhanyavaad! Thank you for visiting SS Geeenie
           </h2>
-          <p className="text-sm text-cyan-100/80">
+          <p
+            className={`text-sm ${
+              isLight ? "text-slate-600" : "text-cyan-100/80"
+            }`}
+          >
             May all your style wishes shine — your private session is cleared!
           </p>
         </div>

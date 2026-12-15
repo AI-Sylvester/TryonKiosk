@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Download, Loader2, ShieldAlert, ShieldCheck, Sparkles } from "lucide-react";
-import { formatPrice } from "@/lib/catalog";
+import { DEFAULT_UI_SETTINGS, formatPrice } from "@/lib/catalog";
+import type { AppUiSettings } from "@/lib/types";
 import { FairytaleBackdrop } from "./FairytaleBackdrop";
 import { FloatingGenieSprite } from "./GenieCompanions";
 
@@ -28,8 +29,18 @@ export function ShareLookClient({
   const [record, setRecord] = useState<SharedRecord | null>(null);
   const [error, setError] = useState<string>("");
   const [loading, setLoading] = useState<boolean>(true);
+  const [uiSettings, setUiSettings] = useState<AppUiSettings>(
+    DEFAULT_UI_SETTINGS
+  );
 
   useEffect(() => {
+    fetch("/api/settings", { cache: "no-store" })
+      .then((r) => r.json())
+      .then((d: { settings?: AppUiSettings }) => {
+        if (d.settings) setUiSettings(d.settings);
+      })
+      .catch(() => undefined);
+
     fetch(`/api/session/${sessionId}/${resultId}`)
       .then(async (res) => {
         const data = (await res.json()) as SharedRecord & { error?: string };
@@ -46,18 +57,42 @@ export function ShareLookClient({
 
   const imageUrl = `/api/session/${sessionId}/${resultId}/image`;
   const downloadUrl = `${imageUrl}?download=1`;
+  const isLight = uiSettings.colorMode === "light";
+  const isGenie = uiSettings.themeStyle === "genie";
 
   return (
-    <div className="relative flex min-h-screen flex-col items-center justify-center bg-[#05081A] px-4 py-8 text-slate-100">
-      <FairytaleBackdrop showCastle />
-      <div className="fairy-mirror-glow relative z-10 w-full max-w-md rounded-[2rem] border border-white/15 bg-white/[0.06] p-5 shadow-[0_24px_80px_rgba(3,7,28,0.8)] backdrop-blur-2xl sm:p-6">
+    <div
+      className={`relative flex min-h-screen flex-col items-center justify-center px-4 py-8 ${
+        isLight ? "bg-slate-50 text-slate-900" : "bg-[#05081A] text-slate-100"
+      }`}
+    >
+      <FairytaleBackdrop
+        showCastle
+        themeStyle={uiSettings.themeStyle}
+        colorMode={uiSettings.colorMode}
+      />
+      <div
+        className={`relative z-10 w-full max-w-md rounded-[2rem] border p-5 shadow-2xl backdrop-blur-2xl sm:p-6 ${
+          isLight
+            ? "border-slate-200 bg-white/90 text-slate-900"
+            : "fairy-mirror-glow border-white/15 bg-white/[0.06] text-slate-100"
+        }`}
+      >
         <div className="mb-4 flex items-center justify-between">
-          <div className="inline-flex items-center gap-2 text-xs font-bold tracking-widest text-white uppercase">
-            <Sparkles className="h-4 w-4 text-amber-200" />
-            <span className="fairy-shimmer-text">SS Geeenie</span>
+          <div className="inline-flex items-center gap-2 text-xs font-bold tracking-widest uppercase">
+            <Sparkles className="h-4 w-4 text-amber-400" />
+            <span className={isGenie && !isLight ? "fairy-shimmer-text" : ""}>
+              SS Geeenie
+            </span>
           </div>
-          <span className="rounded-full border border-white/15 bg-white/[0.06] px-2.5 py-0.5 text-[11px] font-medium text-cyan-200">
-            Genie Wish Pass
+          <span
+            className={`rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${
+              isLight
+                ? "border-slate-200 bg-slate-100 text-slate-700"
+                : "border-white/15 bg-white/[0.06] text-cyan-200"
+            }`}
+          >
+            {isGenie ? "Genie Wish Pass" : "Mobile Fitting Pass"}
           </span>
         </div>
 
@@ -107,9 +142,11 @@ export function ShareLookClient({
                 </div>
               </div>
 
-              <div className="shrink-0">
-                <FloatingGenieSprite pose="result" size="sm" />
-              </div>
+              {isGenie && (
+                <div className="shrink-0">
+                  <FloatingGenieSprite pose="result" size="sm" />
+                </div>
+              )}
             </div>
 
             <a

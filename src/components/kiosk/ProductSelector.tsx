@@ -2,14 +2,23 @@
 
 import { useState } from "react";
 import Image from "next/image";
-import { Sparkles, Wand2 } from "lucide-react";
+import { Camera, Sparkles, Wand2 } from "lucide-react";
 import { formatPrice } from "@/lib/catalog";
-import type { Garment, GarmentVariant } from "@/lib/types";
+import type {
+  ColorMode,
+  DeviceMode,
+  Garment,
+  GarmentVariant,
+  ThemeStyle,
+} from "@/lib/types";
 import { BottomMagicLamp, FloatingGenieSprite } from "./GenieCompanions";
 
 interface ProductSelectorProps {
   catalog: Garment[];
   hasCapturedPhoto: boolean;
+  themeStyle: ThemeStyle;
+  colorMode: ColorMode;
+  deviceMode: DeviceMode;
   onTryProduct: (
     garment: Garment,
     variant?: GarmentVariant | null,
@@ -20,48 +29,99 @@ interface ProductSelectorProps {
 export function ProductSelector({
   catalog,
   hasCapturedPhoto,
+  themeStyle,
+  colorMode,
+  deviceMode,
   onTryProduct,
 }: ProductSelectorProps) {
   const [selectedVariantByProduct, setSelectedVariantByProduct] = useState<
     Record<string, string>
   >({});
 
+  const isGenie = themeStyle === "genie";
+  const isLight = colorMode === "light";
+
   return (
     <div className="relative z-10 mx-auto flex w-full max-w-6xl flex-1 flex-col justify-between gap-6 px-4 pt-18 pb-7 sm:px-8 sm:pt-20">
-      {/* Modern Frosted Magic Hero Banner with Holographic Wardrobe Genie */}
-      <div className="relative overflow-hidden rounded-[2rem] border border-white/15 bg-gradient-to-br from-white/[0.08] via-[#10184B]/80 to-violet-950/50 px-5 py-4 shadow-[0_20px_70px_rgba(3,7,28,0.65)] backdrop-blur-2xl sm:px-8 sm:py-5">
-        <div className="pointer-events-none absolute -top-20 -right-12 h-60 w-60 rounded-full bg-cyan-400/18 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-20 -left-12 h-56 w-56 rounded-full bg-amber-300/10 blur-3xl" />
-
-        <div className="relative flex flex-col items-center justify-between gap-4 md:flex-row md:gap-8">
-          <div className="flex-1 text-center md:text-left">
-            <div className="inline-flex items-center gap-1.5 rounded-full border border-cyan-300/30 bg-cyan-400/10 px-3.5 py-1 text-[11px] font-semibold tracking-wide text-cyan-100 uppercase backdrop-blur-md">
-              <Wand2 className="h-3.5 w-3.5 text-amber-200" />
+      {/* Header Banner (Genie Hero vs Clean Minimalist Normal Header) */}
+      <div
+        className={`relative overflow-hidden rounded-[2rem] border px-5 py-4 shadow-xl backdrop-blur-2xl sm:px-8 sm:py-5 ${
+          isLight
+            ? "border-slate-200/90 bg-white/85 text-slate-900"
+            : isGenie
+            ? "border-white/15 bg-gradient-to-br from-white/[0.08] via-[#10184B]/80 to-violet-950/50 text-white"
+            : "border-white/15 bg-zinc-900/85 text-white"
+        }`}
+      >
+        <div
+          className={`relative flex flex-col items-center justify-between gap-4 ${
+            isGenie ? "md:flex-row md:gap-8" : "text-center"
+          }`}
+        >
+          <div
+            className={
+              isGenie ? "flex-1 text-center md:text-left" : "w-full text-center"
+            }
+          >
+            <div
+              className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1 text-[11px] font-semibold tracking-wide uppercase backdrop-blur-md ${
+                isLight
+                  ? "border-cyan-600/25 bg-cyan-500/10 text-cyan-800"
+                  : "border-cyan-300/30 bg-cyan-400/10 text-cyan-100"
+              }`}
+            >
+              {isGenie ? (
+                <Wand2 className="h-3.5 w-3.5 text-amber-400" />
+              ) : (
+                <Sparkles className="h-3.5 w-3.5 text-amber-400" />
+              )}
               <span>
                 {hasCapturedPhoto
-                  ? "Instant Outfit & Color Wish"
-                  : "Genie Magic Wardrobe"}
+                  ? "Switch Outfit or Color"
+                  : deviceMode === "mobile"
+                  ? "Mobile Camera Mode"
+                  : isGenie
+                  ? "Genie Magic Wardrobe"
+                  : "Virtual Fitting Collection"}
               </span>
             </div>
 
-            <h2 className="fairy-shimmer-text mt-2.5 text-2xl font-bold tracking-tight sm:text-4xl">
-              {hasCapturedPhoto ? "Switch Your Look" : "Make Your Fashion Wish"}
+            <h2
+              className={`mt-2.5 text-2xl font-bold tracking-tight sm:text-4xl ${
+                isGenie && !isLight
+                  ? "fairy-shimmer-text"
+                  : isLight
+                  ? "text-slate-900"
+                  : "text-white"
+              }`}
+            >
+              {hasCapturedPhoto
+                ? "Switch Your Look"
+                : isGenie
+                ? "Make Your Fashion Wish"
+                : "Choose Your Look"}
             </h2>
 
-            <p className="mt-1.5 max-w-lg text-xs leading-relaxed text-indigo-100/80 sm:text-sm">
+            <p
+              className={`mt-1.5 text-xs leading-relaxed sm:text-sm ${
+                isGenie ? "max-w-lg" : "mx-auto max-w-lg"
+              } ${isLight ? "text-slate-600" : "text-indigo-100/80"}`}
+            >
               Choose an outfit and shade below, then tap{" "}
-              <span className="font-semibold text-white">Try</span> to step into
-              your magic mirror.
+              <span className="font-semibold">Try</span> to open{" "}
+              {deviceMode === "mobile" ? "your mobile camera" : "the mirror"}.
             </p>
           </div>
 
-          <div className="shrink-0">
-            <FloatingGenieSprite pose="catalog" size="md" />
-          </div>
+          {isGenie && (
+            <div className="shrink-0">
+              <FloatingGenieSprite pose="catalog" size="md" />
+            </div>
+          )}
         </div>
       </div>
 
-      {/* Aligned Boutique Glass Product Grid */}
+      {/* Aligned Boutique Product Grid */}
       <div className="grid grid-cols-2 items-stretch gap-3.5 sm:gap-5 lg:grid-cols-4">
         {catalog.map((garment) => {
           const variants = garment.variants ?? [];
@@ -76,9 +136,14 @@ export function ProductSelector({
           return (
             <div
               key={garment.id}
-              className="group flex h-full flex-col overflow-hidden rounded-[1.75rem] border border-white/15 bg-white/[0.05] p-2.5 shadow-[0_14px_40px_rgba(3,7,28,0.55)] backdrop-blur-xl transition duration-300 hover:-translate-y-1 hover:border-cyan-300/50 hover:bg-white/[0.08] hover:shadow-[0_18px_45px_rgba(34,211,238,0.2)]"
+              className={`group flex h-full flex-col overflow-hidden rounded-[1.75rem] border p-2.5 shadow-xl backdrop-blur-xl transition duration-300 hover:-translate-y-1 ${
+                isLight
+                  ? "border-slate-200/90 bg-white/90 text-slate-900 hover:border-cyan-500/50"
+                  : isGenie
+                  ? "border-white/15 bg-white/[0.05] text-white hover:border-cyan-300/50 hover:bg-white/[0.08]"
+                  : "border-white/15 bg-zinc-900/85 text-white hover:border-amber-300/50"
+              }`}
             >
-              {/* Soft Studio Showcase Inset */}
               <div className="relative aspect-[3/4] w-full overflow-hidden rounded-2xl bg-gradient-to-b from-[#F8FAFC] via-[#EEF3FA] to-[#E2EAF7] shadow-inner">
                 <Image
                   src={displayImage}
@@ -96,23 +161,32 @@ export function ProductSelector({
                 )}
               </div>
 
-              {/* Strictly Aligned Card Content */}
               <div className="flex flex-1 flex-col justify-between px-1.5 pt-3 pb-1">
                 <div>
-                  <h3 className="truncate text-sm font-semibold tracking-tight text-white sm:text-[15px]">
+                  <h3 className="truncate text-sm font-semibold tracking-tight sm:text-[15px]">
                     {garment.name}
                   </h3>
 
                   <div className="mt-1 flex items-center justify-between gap-2">
-                    <span className="text-sm font-bold text-amber-200 tabular-nums">
+                    <span
+                      className={`text-sm font-bold tabular-nums ${
+                        isLight ? "text-amber-700" : "text-amber-200"
+                      }`}
+                    >
                       {formatPrice(garment.price, garment.currency)}
                     </span>
-                    <span className="rounded-md bg-white/[0.08] px-2 py-0.5 text-[10px] font-medium text-cyan-100/85">
+                    <span
+                      className={`rounded-md px-2 py-0.5 text-[10px] font-medium ${
+                        isLight
+                          ? "bg-slate-100 text-slate-600"
+                          : "bg-white/[0.08] text-cyan-100/85"
+                      }`}
+                    >
                       {garment.sizes.join(" · ")}
                     </span>
                   </div>
 
-                  {/* Color Swatches with Dedicated Caption Row */}
+                  {/* Color Swatches */}
                   <div className="mt-3 min-h-[44px]">
                     {variants.length > 0 && (
                       <>
@@ -133,15 +207,23 @@ export function ProductSelector({
                                 }
                                 className={`h-5 w-5 rounded-full border transition ${
                                   selected
-                                    ? "scale-110 border-white ring-2 ring-cyan-300 ring-offset-2 ring-offset-[#0D133D]"
-                                    : "border-white/35 opacity-80 hover:opacity-100"
+                                    ? `scale-110 ring-2 ring-cyan-400 ring-offset-2 ${
+                                        isLight
+                                          ? "border-slate-900 ring-offset-white"
+                                          : "border-white ring-offset-[#0D133D]"
+                                      }`
+                                    : "border-slate-400/50 opacity-85 hover:opacity-100"
                                 }`}
                                 style={{ backgroundColor: v.colorHex }}
                               />
                             );
                           })}
                         </div>
-                        <div className="mt-1.5 truncate text-[11px] font-medium text-cyan-200/85">
+                        <div
+                          className={`mt-1.5 truncate text-[11px] font-medium ${
+                            isLight ? "text-slate-600" : "text-cyan-200/85"
+                          }`}
+                        >
                           {activeVariant?.colorName}
                         </div>
                       </>
@@ -154,9 +236,19 @@ export function ProductSelector({
                   onClick={() =>
                     onTryProduct(garment, activeVariant, garment.sizes[0])
                   }
-                  className="mt-3 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-cyan-300 via-sky-200 to-amber-200 px-4 py-2.5 text-sm font-bold text-[#070B24] shadow-[0_6px_22px_rgba(34,211,238,0.28)] transition hover:brightness-105 active:scale-[0.98]"
+                  className={`mt-3 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold shadow transition hover:brightness-105 active:scale-[0.98] ${
+                    isGenie
+                      ? "bg-gradient-to-r from-cyan-300 via-sky-200 to-amber-200 text-[#070B24]"
+                      : isLight
+                      ? "bg-slate-900 text-white"
+                      : "bg-white text-zinc-950"
+                  }`}
                 >
-                  <Wand2 className="h-4 w-4" />
+                  {isGenie ? (
+                    <Wand2 className="h-4 w-4" />
+                  ) : (
+                    <Camera className="h-4 w-4" />
+                  )}
                   <span>Try</span>
                 </button>
               </div>
@@ -165,10 +257,15 @@ export function ProductSelector({
         })}
       </div>
 
-      {/* Bottom Magic Lamp Anchor */}
-      <div className="flex justify-center pt-1">
-        <BottomMagicLamp size="md" label="Rub the lamp • tap Try on any outfit" />
-      </div>
+      {/* Bottom Magic Lamp Anchor (Genie Theme only) */}
+      {isGenie && (
+        <div className="flex justify-center pt-1">
+          <BottomMagicLamp
+            size="md"
+            label="Rub the lamp • tap Try on any outfit"
+          />
+        </div>
+      )}
     </div>
   );
 }

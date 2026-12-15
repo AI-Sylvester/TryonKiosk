@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import type { ColorMode, ThemeStyle } from "@/lib/types";
 
 const SPARKLES = [
   { top: "7%", left: "9%", size: 12, delay: "0s", color: "text-cyan-200" },
@@ -44,19 +45,66 @@ export function SparkleStar({
 
 export function FairytaleBackdrop({
   showCastle = true,
+  themeStyle = "genie",
+  colorMode = "dark",
 }: {
   showCastle?: boolean;
+  themeStyle?: ThemeStyle;
+  colorMode?: ColorMode;
 }) {
-  return (
-    <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden bg-gradient-to-b from-[#05081A] via-[#0B1033] to-[#150E36]">
-      {/* Animated Cosmic Genie Auroras */}
-      <div className="magic-aura absolute -top-28 left-1/2 h-[28rem] w-[28rem] -translate-x-1/2 rounded-full bg-cyan-400/18 blur-3xl" />
-      <div className="absolute top-1/4 -left-24 h-80 w-80 rounded-full bg-violet-500/18 blur-3xl" />
-      <div className="absolute right-0 bottom-1/4 h-80 w-80 rounded-full bg-amber-400/12 blur-3xl" />
-      <div className="absolute -bottom-24 left-1/3 h-72 w-72 rounded-full bg-cyan-400/12 blur-3xl" />
+  const isLight = colorMode === "light";
+  const isGenie = themeStyle === "genie";
 
-      {/* Subtle Palace Silhouette Horizon */}
-      {showCastle && (
+  if (!isGenie) {
+    return (
+      <div
+        className={`pointer-events-none fixed inset-0 z-0 overflow-hidden ${
+          isLight
+            ? "bg-gradient-to-b from-slate-50 via-white to-slate-100"
+            : "bg-gradient-to-b from-zinc-950 via-zinc-950 to-zinc-900"
+        }`}
+      >
+        <div
+          className={`absolute -top-28 left-1/2 h-[26rem] w-[26rem] -translate-x-1/2 rounded-full blur-3xl ${
+            isLight ? "bg-amber-300/20" : "bg-amber-400/10"
+          }`}
+        />
+        <div
+          className={`absolute right-0 bottom-0 h-80 w-80 rounded-full blur-3xl ${
+            isLight ? "bg-sky-200/25" : "bg-zinc-700/15"
+          }`}
+        />
+      </div>
+    );
+  }
+
+  return (
+    <div
+      className={`pointer-events-none fixed inset-0 z-0 overflow-hidden ${
+        isLight
+          ? "bg-gradient-to-b from-[#EEF6FF] via-[#F7F5FF] to-[#FFFBEB]"
+          : "bg-gradient-to-b from-[#05081A] via-[#0B1033] to-[#150E36]"
+      }`}
+    >
+      {/* Animated Cosmic Genie Auroras */}
+      <div
+        className={`magic-aura absolute -top-28 left-1/2 h-[28rem] w-[28rem] -translate-x-1/2 rounded-full blur-3xl ${
+          isLight ? "bg-sky-300/35" : "bg-cyan-400/18"
+        }`}
+      />
+      <div
+        className={`absolute top-1/4 -left-24 h-80 w-80 rounded-full blur-3xl ${
+          isLight ? "bg-purple-300/25" : "bg-violet-500/18"
+        }`}
+      />
+      <div
+        className={`absolute right-0 bottom-1/4 h-80 w-80 rounded-full blur-3xl ${
+          isLight ? "bg-amber-300/25" : "bg-amber-400/12"
+        }`}
+      />
+
+      {/* Subtle Palace Silhouette Horizon (Dark Genie Mode) */}
+      {showCastle && !isLight && (
         <div className="absolute inset-x-0 bottom-0 h-56 opacity-25 sm:h-72">
           <Image
             src="/theme/fairytale-castle.jpg"
@@ -74,7 +122,9 @@ export function FairytaleBackdrop({
       {SPARKLES.map((s, idx) => (
         <div
           key={idx}
-          className={`fairy-twinkle absolute ${s.color}`}
+          className={`fairy-twinkle absolute ${
+            isLight ? "text-amber-500/55" : s.color
+          }`}
           style={{
             top: s.top,
             left: s.left,
@@ -89,7 +139,9 @@ export function FairytaleBackdrop({
       {RISING_MOTES.map((m, idx) => (
         <span
           key={idx}
-          className={`magic-rise absolute h-1.5 w-1.5 rounded-full blur-[0.5px] ${m.color}`}
+          className={`magic-rise absolute h-1.5 w-1.5 rounded-full blur-[0.5px] ${
+            isLight ? "bg-sky-400/70" : m.color
+          }`}
           style={{
             bottom: m.bottom,
             left: m.left,

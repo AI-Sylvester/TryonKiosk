@@ -14,12 +14,14 @@ import {
   Shirt,
   SlidersHorizontal,
   Sparkles,
+  SwitchCamera,
   Upload,
   Wand2,
 } from "lucide-react";
 import { formatPrice } from "@/lib/catalog";
 import { evaluatePoseLandmarks } from "@/lib/pose-evaluator";
 import type {
+  AppUiSettings,
   Garment,
   GarmentVariant,
   PoseLandmark,
@@ -37,6 +39,7 @@ interface FullscreenMirrorProps {
   selectedGarment: Garment;
   selectedVariant: GarmentVariant | null;
   selectedSize: string;
+  uiSettings: AppUiSettings;
   mirrorCamera: boolean;
   autoCaptureHoldMs: number;
   autoCaptureCountdownSec: number;
@@ -65,6 +68,7 @@ export function FullscreenMirror({
   selectedGarment,
   selectedVariant,
   selectedSize,
+  uiSettings,
   mirrorCamera,
   autoCaptureHoldMs,
   autoCaptureCountdownSec,
@@ -82,8 +86,19 @@ export function FullscreenMirror({
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const mobileCameraInputRef = useRef<HTMLInputElement | null>(null);
 
   const stageMode = capturedPhotoSrc ? "portrait" : "camera";
+  const isMobileMode = uiSettings.deviceMode === "mobile";
+  const isGenie = uiSettings.themeStyle === "genie";
+  const isLight = uiSettings.colorMode === "light";
+
+  const [mobileFacing, setMobileFacing] = useState<"user" | "environment">(
+    "environment"
+  );
+  const effectiveFacing = isMobileMode ? mobileFacing : "user";
+  const shouldMirrorVideo =
+    effectiveFacing === "user" && (mirrorCamera || isMobileMode);
 
   const [cameraState, setCameraState] = useState<
     "starting" | "ready" | "denied" | "unavailable"
@@ -182,7 +197,7 @@ export function FullscreenMirror({
     }
 
     ctx.save();
-    if (mirrorCamera) {
+    if (shouldMirrorVideo) {
       ctx.translate(targetW, 0);
       ctx.scale(-1, 1);
     }
@@ -190,7 +205,7 @@ export function FullscreenMirror({
     ctx.restore();
 
     commitPhoto(canvas.toDataURL("image/png", 0.94));
-  }, [commitPhoto, mirrorCamera]);
+  }, [commitPhoto, shouldMirrorVideo]);
 
   const startCountdown = useCallback(
     (seconds = autoCaptureCountdownSec) => {
@@ -238,7 +253,7 @@ export function FullscreenMirror({
         const stream = await navigator.mediaDevices.getUserMedia({
           audio: false,
           video: {
-            facingMode: "user",
+            facingMode: { ideal: effectiveFacing },
             width: { ideal: 1080 },
             height: { ideal: 1920 },
           },
@@ -259,7 +274,9 @@ export function FullscreenMirror({
           setCameraState("ready");
           setPoseStatus({
             ...INITIAL_POSE,
-            feedback: "Stand comfortably inside the outline",
+            feedback: isMobileMode
+              ? "Frame subject & tap Snap Photo"
+              : "Stand comfortably inside the outline",
           });
         }
       } catch (err) {
@@ -280,11 +297,20 @@ export function FullscreenMirror({
       clearCountdown();
       stopStream();
     };
-  }, [cameraRetryTick, clearCountdown, stageMode, stopStream]);
+  }, [
+    cameraRetryTick,
+    clearCountdown,
+    effectiveFacing,
+    isMobileMode,
+    stageMode,
+    stopStream,
+  ]);
 
-  // Hands-free Pose Landmarker auto-shutter
+  // Hands-free Pose Landmarker auto-shutter (Kiosk mode only)
   useEffect(() => {
-    if (stageMode !== "camera" || cameraState !== "ready") return;
+    if (stageMode !== "camera" || cameraState !== "ready" || isMobileMode) {
+      return;
+    }
 
     let cancelled = false;
     let rafId = 0;
@@ -373,7 +399,7 @@ export function FullscreenMirror({
       if (rafId) window.cancelAnimationFrame(rafId);
       if (landmarker?.close) landmarker.close();
     };
-  }, [autoCaptureHoldMs, cameraState, stageMode, startCountdown]);
+  }, [autoCaptureHoldMs, cameraState, isMobileMode, stageMode, startCountdown]);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -389,7 +415,11 @@ export function FullscreenMirror({
   };
 
   return (
-    <div className="relative h-dvh w-full overflow-hidden bg-[#05081A] select-none">
+    <div
+      className={`relative h-dvh w-full overflow-hidden select-none ${
+        isLight ? "bg-slate-100 text-slate-900" : "bg-[#05081A] text-white"
+      }`}
+    >
       <canvas ref={canvasRef} className="hidden" />
       <input
         ref={fileInputRef}
@@ -398,58 +428,120 @@ export function FullscreenMirror({
         onChange={handleFileChange}
         className="hidden"
       />
+      <input
+        ref={mobileCameraInputRef}
+        type="file"
+        accept="image/*"
+        capture={mobileFacing}
+        onChange={handleFileChange}
+        className="hidden"
+      />
 
-      {/* Sleek Modern Magic Mirror L-Corner Accents */}
+      {/* Sleek Magic Mirror L-Corner Accents */}
       <div className="pointer-events-none fixed inset-3 z-10 sm:inset-5">
-        <div className="absolute top-0 left-0 h-8 w-8 rounded-tl-2xl border-t-2 border-l-2 border-cyan-300/60" />
-        <div className="absolute top-0 right-0 h-8 w-8 rounded-tr-2xl border-t-2 border-r-2 border-amber-200/60" />
-        <div className="absolute bottom-0 left-0 h-8 w-8 rounded-bl-2xl border-b-2 border-l-2 border-amber-200/40" />
-        <div className="absolute bottom-0 right-0 h-8 w-8 rounded-br-2xl border-b-2 border-r-2 border-cyan-300/40" />
-        <SparkleStar
-          size={11}
-          className="fairy-twinkle absolute -top-1.5 left-10 text-amber-200"
-        />
-        <SparkleStar
-          size={11}
-          className="fairy-twinkle absolute -top-1.5 right-10 text-cyan-200"
-        />
+        <div className="absolute top-0 left-0 h-8 w-8 rounded-tl-2xl border-t-2 border-l-2 border-cyan-400/60" />
+        <div className="absolute top-0 right-0 h-8 w-8 rounded-tr-2xl border-t-2 border-r-2 border-amber-300/60" />
+        <div className="absolute bottom-0 left-0 h-8 w-8 rounded-bl-2xl border-b-2 border-l-2 border-amber-300/40" />
+        <div className="absolute bottom-0 right-0 h-8 w-8 rounded-br-2xl border-b-2 border-r-2 border-cyan-400/40" />
+        {isGenie && (
+          <>
+            <SparkleStar
+              size={11}
+              className="fairy-twinkle absolute -top-1.5 left-10 text-amber-300"
+            />
+            <SparkleStar
+              size={11}
+              className="fairy-twinkle absolute -top-1.5 right-10 text-cyan-300"
+            />
+          </>
+        )}
       </div>
 
       {/* FULL-SCREEN MIRROR / TRY-ON STAGE */}
       <div className="absolute inset-0">
         {stageMode === "camera" && (
-          <div className="relative flex h-full w-full items-center justify-center bg-gradient-to-b from-[#05081A] via-[#0B1033] to-[#150E36]">
+          <div
+            className={`relative flex h-full w-full items-center justify-center ${
+              isLight
+                ? "bg-gradient-to-b from-slate-100 via-white to-sky-50"
+                : isGenie
+                ? "bg-gradient-to-b from-[#05081A] via-[#0B1033] to-[#150E36]"
+                : "bg-zinc-950"
+            }`}
+          >
             {cameraState === "ready" || cameraState === "starting" ? (
               <video
                 ref={videoRef}
                 playsInline
                 muted
                 className={`h-full w-full object-cover ${
-                  mirrorCamera ? "-scale-x-100" : ""
+                  shouldMirrorVideo ? "-scale-x-100" : ""
                 }`}
               />
             ) : (
               <div className="flex flex-col items-center gap-3 px-6 pb-56 text-center">
-                <FloatingGenieHero size="md" />
-                <div>
-                  <div className="fairy-shimmer-text text-lg font-bold sm:text-xl">
-                    {cameraState === "denied"
-                      ? "Please allow camera access for your Genie mirror"
-                      : "Your Genie awaits — upload a photo to make your wish"}
+                {isGenie ? (
+                  <FloatingGenieHero size="md" />
+                ) : (
+                  <div className="flex h-16 w-16 items-center justify-center rounded-full border border-amber-400/35 bg-amber-400/15">
+                    <Camera className="h-7 w-7 text-amber-400" />
                   </div>
-                  <p className="mt-1 text-xs text-indigo-200/80">
+                )}
+                <div>
+                  <div
+                    className={`text-lg font-bold sm:text-xl ${
+                      isGenie && !isLight ? "fairy-shimmer-text" : ""
+                    }`}
+                  >
+                    {isMobileMode
+                      ? "Use your Mobile Camera to snap a photo"
+                      : cameraState === "denied"
+                      ? "Please allow camera access for your mirror"
+                      : isGenie
+                      ? "Your Genie awaits — upload a photo to make your wish"
+                      : "Ready when you are — upload your photo"}
+                  </div>
+                  <p
+                    className={`mt-1 text-xs ${
+                      isLight ? "text-slate-600" : "text-indigo-200/80"
+                    }`}
+                  >
                     Trying on:{" "}
-                    <span className="font-semibold text-amber-200">
+                    <span
+                      className={`font-semibold ${
+                        isLight ? "text-amber-700" : "text-amber-200"
+                      }`}
+                    >
                       {selectedGarment.name} (
                       {selectedVariant?.colorName ?? selectedGarment.color})
                     </span>
                   </p>
                 </div>
-                <div className="flex items-center gap-3">
+                <div className="flex flex-wrap items-center justify-center gap-3">
+                  {isMobileMode && (
+                    <button
+                      type="button"
+                      onClick={() => mobileCameraInputRef.current?.click()}
+                      className="inline-flex min-h-12 items-center gap-2 rounded-full bg-gradient-to-r from-cyan-300 via-sky-200 to-amber-200 px-6 py-3 text-sm font-bold text-[#070B24] shadow-lg transition hover:brightness-105"
+                    >
+                      <Camera className="h-4 w-4" />
+                      <span>Open Mobile Camera</span>
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
-                    className="inline-flex min-h-12 items-center gap-2 rounded-full bg-gradient-to-r from-cyan-300 via-sky-200 to-amber-200 px-6 py-3 text-sm font-bold text-[#070B24] shadow-[0_8px_28px_rgba(34,211,238,0.3)] transition hover:brightness-105"
+                    className={`inline-flex min-h-12 items-center gap-2 rounded-full px-6 py-3 text-sm font-bold shadow-lg transition hover:brightness-105 ${
+                      isMobileMode
+                        ? isLight
+                          ? "border border-slate-300 bg-white text-slate-900"
+                          : "border border-white/20 bg-white/10 text-white"
+                        : isGenie
+                        ? "bg-gradient-to-r from-cyan-300 via-sky-200 to-amber-200 text-[#070B24]"
+                        : isLight
+                        ? "bg-slate-900 text-white"
+                        : "bg-white text-zinc-950"
+                    }`}
                   >
                     <Upload className="h-4 w-4" />
                     <span>Upload Photo</span>
@@ -458,7 +550,11 @@ export function FullscreenMirror({
                     type="button"
                     onClick={() => setCameraRetryTick((n) => n + 1)}
                     aria-label="Retry camera"
-                    className="inline-flex min-h-12 items-center gap-2 rounded-full border border-white/15 bg-white/[0.06] px-4 py-3 text-sm text-cyan-100 backdrop-blur-xl hover:bg-white/[0.12]"
+                    className={`inline-flex min-h-12 items-center gap-2 rounded-full border px-4 py-3 text-sm backdrop-blur-xl ${
+                      isLight
+                        ? "border-slate-300 bg-white/80 text-slate-700 hover:bg-slate-100"
+                        : "border-white/15 bg-white/[0.06] text-cyan-100 hover:bg-white/[0.12]"
+                    }`}
                   >
                     <RefreshCw className="h-4 w-4" />
                   </button>
@@ -672,20 +768,77 @@ export function FullscreenMirror({
               </div>
 
               <div className="flex items-center justify-center gap-2.5">
-                <button
-                  type="button"
-                  disabled={cameraState !== "ready"}
-                  onClick={() => startCountdown(3)}
-                  className="inline-flex min-h-13 flex-1 items-center justify-center gap-2 rounded-full bg-gradient-to-r from-cyan-300 via-sky-200 to-amber-200 px-6 py-3 text-sm font-bold text-[#070B24] shadow-[0_8px_28px_rgba(34,211,238,0.3)] transition hover:brightness-105 active:scale-[0.98] disabled:opacity-40"
-                >
-                  <Camera className="h-4 w-4" />
-                  <span>Snap Photo</span>
-                </button>
+                {cameraState === "ready" ? (
+                  <button
+                    type="button"
+                    onClick={() => startCountdown(3)}
+                    className={`inline-flex min-h-13 flex-1 items-center justify-center gap-2 rounded-full px-6 py-3 text-sm font-bold shadow-xl transition hover:brightness-105 active:scale-[0.98] ${
+                      isGenie
+                        ? "bg-gradient-to-r from-cyan-300 via-sky-200 to-amber-200 text-[#070B24]"
+                        : isLight
+                        ? "bg-slate-900 text-white"
+                        : "bg-white text-zinc-950"
+                    }`}
+                  >
+                    <Camera className="h-4 w-4" />
+                    <span>Snap Photo</span>
+                  </button>
+                ) : isMobileMode ? (
+                  <button
+                    type="button"
+                    onClick={() => mobileCameraInputRef.current?.click()}
+                    className={`inline-flex min-h-13 flex-1 items-center justify-center gap-2 rounded-full px-6 py-3 text-sm font-bold shadow-xl transition hover:brightness-105 ${
+                      isGenie
+                        ? "bg-gradient-to-r from-cyan-300 via-sky-200 to-amber-200 text-[#070B24]"
+                        : isLight
+                        ? "bg-slate-900 text-white"
+                        : "bg-white text-zinc-950"
+                    }`}
+                  >
+                    <Camera className="h-4 w-4" />
+                    <span>Mobile Camera</span>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    disabled
+                    className="inline-flex min-h-13 flex-1 items-center justify-center gap-2 rounded-full bg-white/80 px-6 py-3 text-sm font-bold text-zinc-950 opacity-40"
+                  >
+                    <Camera className="h-4 w-4" />
+                    <span>Snap Photo</span>
+                  </button>
+                )}
+
+                {isMobileMode && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setMobileFacing((prev) =>
+                        prev === "environment" ? "user" : "environment"
+                      )
+                    }
+                    title="Switch Front / Rear Mobile Camera"
+                    aria-label="Switch Mobile Camera"
+                    className={`inline-flex min-h-13 items-center justify-center gap-1.5 rounded-full border px-4 py-3 text-xs font-semibold backdrop-blur-xl transition ${
+                      isLight
+                        ? "border-slate-300 bg-white/90 text-slate-800 hover:bg-slate-100"
+                        : "border-white/15 bg-[#090F2E]/85 text-cyan-100 hover:bg-[#131C52]"
+                    }`}
+                  >
+                    <SwitchCamera className="h-4 w-4" />
+                    <span>{mobileFacing === "environment" ? "Rear" : "Front"}</span>
+                  </button>
+                )}
+
                 <button
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
                   aria-label="Upload photo"
-                  className="inline-flex min-h-13 items-center justify-center gap-1.5 rounded-full border border-white/15 bg-[#090F2E]/85 px-5 py-3 text-xs font-semibold text-cyan-100 backdrop-blur-xl transition hover:bg-[#131C52]"
+                  className={`inline-flex min-h-13 items-center justify-center gap-1.5 rounded-full border px-5 py-3 text-xs font-semibold backdrop-blur-xl transition ${
+                    isLight
+                      ? "border-slate-300 bg-white/90 text-slate-800 hover:bg-slate-100"
+                      : "border-white/15 bg-[#090F2E]/85 text-cyan-100 hover:bg-[#131C52]"
+                  }`}
                 >
                   <Upload className="h-4 w-4" />
                   <span>Upload</span>
@@ -696,23 +849,39 @@ export function FullscreenMirror({
 
           {/* 2. PROCESSING PROGRESS BAR WITH ELAPSED TIME BELOW */}
           {stageMode === "portrait" && isGenerating && (
-            <div className="fairy-mirror-glow rounded-3xl border border-cyan-300/30 bg-[#0D1340]/95 p-4 shadow-2xl backdrop-blur-xl">
+            <div
+              className={`rounded-3xl border p-4 shadow-2xl backdrop-blur-xl ${
+                isLight
+                  ? "border-slate-200 bg-white/95 text-slate-900"
+                  : "fairy-mirror-glow border-cyan-300/30 bg-[#0D1340]/95 text-white"
+              }`}
+            >
               <div className="flex items-center justify-between gap-2 text-xs">
-                <div className="flex items-center gap-2.5 font-semibold text-white">
-                  <FloatingGenieSprite size="sm" />
+                <div className="flex items-center gap-2.5 font-semibold">
+                  {isGenie && <FloatingGenieSprite size="sm" />}
                   <div>
                     <div className="flex items-center gap-1.5">
-                      <Loader2 className="h-3.5 w-3.5 animate-spin text-cyan-300" />
+                      <Loader2 className="h-3.5 w-3.5 animate-spin text-cyan-400" />
                       <span>
-                        Genie magic transforming {selectedGarment.name}…
+                        {isGenie
+                          ? `Genie magic transforming ${selectedGarment.name}…`
+                          : `Crafting your look with ${selectedGarment.name}…`}
                       </span>
                     </div>
-                    <div className="mt-0.5 text-[11px] font-normal text-indigo-200/80">
-                      Granting your wish — tailoring fabric &amp; color glow
+                    <div
+                      className={`mt-0.5 text-[11px] font-normal ${
+                        isLight ? "text-slate-500" : "text-indigo-200/80"
+                      }`}
+                    >
+                      Tailoring fabric, color &amp; drape
                     </div>
                   </div>
                 </div>
-                <span className="shrink-0 font-mono font-semibold text-amber-200">
+                <span
+                  className={`shrink-0 font-mono font-semibold ${
+                    isLight ? "text-amber-700" : "text-amber-200"
+                  }`}
+                >
                   {(elapsedMs / 1000).toFixed(1)}s
                 </span>
               </div>
@@ -723,43 +892,65 @@ export function FullscreenMirror({
                 aria-valuemin={0}
                 aria-valuemax={100}
                 aria-valuenow={progressPercent}
-                className="mt-3 h-2.5 w-full overflow-hidden rounded-full bg-[#17205E]"
+                className={`mt-3 h-2.5 w-full overflow-hidden rounded-full ${
+                  isLight ? "bg-slate-200" : "bg-[#17205E]"
+                }`}
               >
                 <div
-                  className="h-full rounded-full bg-gradient-to-r from-cyan-300 via-purple-300 to-amber-200 transition-all duration-150"
+                  className="h-full rounded-full bg-gradient-to-r from-cyan-400 via-purple-400 to-amber-300 transition-all duration-150"
                   style={{ width: `${progressPercent}%` }}
                 />
               </div>
 
-              <div className="mt-2 flex items-center justify-between text-[11px] text-indigo-200/80">
-                <span>Rubbing the lamp…</span>
+              <div
+                className={`mt-2 flex items-center justify-between text-[11px] ${
+                  isLight ? "text-slate-500" : "text-indigo-200/80"
+                }`}
+              >
+                <span>{isGenie ? "Rubbing the lamp…" : "Almost ready…"}</span>
                 <span>{progressPercent}%</span>
               </div>
 
-              <div className="mt-1 flex justify-center">
-                <BottomMagicLamp size="sm" />
-              </div>
+              {isGenie && (
+                <div className="mt-1 flex justify-center">
+                  <BottomMagicLamp size="sm" />
+                </div>
+              )}
             </div>
           )}
 
           {/* 3. FINAL RESULT + QR CODE + GENIE WISH THANK YOU AT THE END */}
           {stageMode === "portrait" && !isGenerating && activeResult && (
-            <div className="fairy-mirror-glow relative rounded-[1.75rem] border border-white/15 bg-[#090F2E]/90 p-4 shadow-[0_24px_70px_rgba(3,7,28,0.85)] backdrop-blur-2xl">
+            <div
+              className={`relative rounded-[1.75rem] border p-4 shadow-2xl backdrop-blur-2xl ${
+                isLight
+                  ? "border-slate-200 bg-white/95 text-slate-900"
+                  : "fairy-mirror-glow border-white/15 bg-[#090F2E]/90 text-white"
+              }`}
+            >
               {/* Floating Thumbs-Up Result Genie celebrating beside the result */}
-              <div className="pointer-events-none absolute -top-20 right-3 z-10 sm:-top-24 sm:right-5">
-                <FloatingGenieSprite pose="result" size="sm" />
-              </div>
+              {isGenie && (
+                <div className="pointer-events-none absolute -top-20 right-3 z-10 sm:-top-24 sm:right-5">
+                  <FloatingGenieSprite pose="result" size="sm" />
+                </div>
+              )}
 
-              {/* Genie Greeting + Processing Time */}
-              <div className="flex items-center justify-between gap-2 border-b border-white/10 pb-3 pr-16 sm:pr-20">
+              {/* Greeting + Processing Time */}
+              <div
+                className={`flex items-center justify-between gap-2 border-b pb-3 ${
+                  isGenie ? "pr-16 sm:pr-20" : ""
+                } ${isLight ? "border-slate-200" : "border-white/10"}`}
+              >
                 <div className="flex items-center gap-2">
-                  <Sparkles className="h-4 w-4 shrink-0 text-amber-200" />
-                  <span className="text-xs font-semibold text-white sm:text-sm">
-                    Wish granted! Thank you for visiting SS Geeenie.
+                  <Sparkles className="h-4 w-4 shrink-0 text-amber-400" />
+                  <span className="text-xs font-semibold sm:text-sm">
+                    {isGenie
+                      ? "Wish granted! Thank you for visiting SS Geeenie."
+                      : "Looking great! Thank you for visiting SS Geeenie."}
                   </span>
                 </div>
-                <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-cyan-400/20 px-2.5 py-0.5 text-[11px] font-semibold text-cyan-100">
-                  <CheckCircle2 className="h-3 w-3 text-amber-200" />
+                <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-cyan-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-cyan-400">
+                  <CheckCircle2 className="h-3 w-3 text-amber-400" />
                   <span>{(activeResult.elapsedMs / 1000).toFixed(1)}s</span>
                 </span>
               </div>
@@ -933,8 +1124,8 @@ export function FullscreenMirror({
             </div>
           )}
 
-          {/* Golden Magic Lamp Subtle Anchor at Very Bottom */}
-          {stageMode === "camera" && (
+          {/* Golden Magic Lamp Subtle Anchor at Very Bottom (Genie Theme only) */}
+          {stageMode === "camera" && isGenie && (
             <div className="flex justify-center pt-0.5">
               <BottomMagicLamp size="sm" />
             </div>
