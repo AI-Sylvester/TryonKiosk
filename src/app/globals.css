@@ -85,10 +85,10 @@ body {
 @keyframes wandGlow {
   0%,
   100% {
-    box-shadow: 0 0 18px rgba(125, 211, 252, 0.35), 0 0 36px rgba(253, 230, 138, 0.18);
+    box-shadow: 0 0 18px rgba(34, 211, 238, 0.35), 0 0 36px rgba(251, 191, 36, 0.2);
   }
   50% {
-    box-shadow: 0 0 28px rgba(125, 211, 252, 0.65), 0 0 54px rgba(253, 230, 138, 0.35);
+    box-shadow: 0 0 28px rgba(34, 211, 238, 0.6), 0 0 54px rgba(192, 132, 252, 0.35);
   }
 }
 
@@ -109,7 +109,7 @@ body {
 }
 
 .fairy-shimmer-text {
-  background: linear-gradient(90deg, #bae6fd 0%, #fde68a 35%, #fbcfe8 65%, #bae6fd 100%);
+  background: linear-gradient(90deg, #67e8f9 0%, #fde68a 35%, #d8b4fe 65%, #67e8f9 100%);
   background-size: 200% auto;
   -webkit-background-clip: text;
   background-clip: text;

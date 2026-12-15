@@ -2,10 +2,10 @@
 
 import { useState } from "react";
 import Image from "next/image";
-import { Camera, Crown, Sparkles } from "lucide-react";
+import { Camera, Sparkles, Wand2 } from "lucide-react";
 import { formatPrice } from "@/lib/catalog";
 import type { Garment, GarmentVariant } from "@/lib/types";
-import { PrinceCompanion, PrincessCompanion } from "./RoyalCompanions";
+import { GenieCompanion, MagicLampCompanion } from "./GenieCompanions";
 
 interface ProductSelectorProps {
   catalog: Garment[];
@@ -28,41 +28,41 @@ export function ProductSelector({
 
   return (
     <div className="relative z-10 mx-auto flex w-full max-w-5xl flex-1 flex-col gap-5 px-4 pt-18 pb-8 sm:px-8 sm:pt-20">
-      {/* Enchanted Princess & Prince Royal Wardrobe Header */}
+      {/* Genie & Magic Lamp Header */}
       <div className="flex items-center justify-center gap-3 sm:gap-6">
         <div className="hidden sm:block">
-          <PrincessCompanion size="sm" speech="Pick a gown or kurta!" />
+          <GenieCompanion size="sm" speech="What is your wish?" />
         </div>
 
         <div className="text-center">
-          <div className="inline-flex items-center gap-1.5 rounded-full border border-sky-200/30 bg-[#121D52]/80 px-3.5 py-1 text-xs font-semibold text-sky-100 shadow backdrop-blur-md">
-            <Crown className="h-3.5 w-3.5 text-amber-200" />
+          <div className="inline-flex items-center gap-1.5 rounded-full border border-cyan-300/30 bg-[#12164D]/80 px-3.5 py-1 text-xs font-semibold text-cyan-100 shadow backdrop-blur-md">
+            <Wand2 className="h-3.5 w-3.5 text-amber-200" />
             <span>
               {hasCapturedPhoto
-                ? "Pick another royal outfit to try on your photo"
-                : "Royal Wardrobe • Pick a color & tap Try"}
+                ? "Wish again — switch outfit or color on your photo"
+                : "Genie Wardrobe • Pick any style & color wish"}
             </span>
           </div>
           <h2 className="fairy-shimmer-text mt-2 text-2xl font-bold tracking-tight sm:text-3xl">
-            Choose Your Royal Look
+            Wish Your Look
           </h2>
           <p className="mt-1 text-xs text-indigo-200/80 sm:text-sm">
-            Princess &amp; Prince curated outfits — tap{" "}
-            <span className="font-semibold text-sky-100">Try</span> for the
+            As you wish, outfits &amp; colors transform — tap{" "}
+            <span className="font-semibold text-cyan-100">Try</span> for the
             magic mirror
           </p>
         </div>
 
         <div className="hidden sm:block">
-          <PrinceCompanion size="sm" speech="Tap Try to dazzle!" />
+          <MagicLampCompanion size="sm" speech="Tap Try for magic!" />
         </div>
       </div>
 
       {/* Compact Mobile Cartoon Companions */}
       <div className="flex items-center justify-center gap-6 sm:hidden">
-        <PrincessCompanion size="sm" />
+        <GenieCompanion size="sm" />
         <Sparkles className="h-4 w-4 text-amber-200" />
-        <PrinceCompanion size="sm" />
+        <MagicLampCompanion size="sm" />
       </div>
 
       {/* Visual Product Grid with Color Swatches + 'Try' Button */}
@@ -78,9 +78,9 @@ export function ProductSelector({
           return (
             <div
               key={garment.id}
-              className="group flex flex-col overflow-hidden rounded-3xl border border-sky-200/20 bg-[#0F1744]/85 shadow-xl backdrop-blur-md transition hover:border-sky-300/60 hover:shadow-[0_0_26px_rgba(125,211,252,0.22)]"
+              className="group flex flex-col overflow-hidden rounded-3xl border border-cyan-300/20 bg-[#0F1442]/85 shadow-xl backdrop-blur-md transition hover:border-cyan-300/60 hover:shadow-[0_0_26px_rgba(34,211,238,0.22)]"
             >
-              <div className="relative aspect-[3/4] w-full bg-gradient-to-b from-sky-50 via-stone-100 to-indigo-50">
+              <div className="relative aspect-[3/4] w-full bg-gradient-to-b from-cyan-50 via-stone-100 to-purple-50">
                 <Image
                   src={displayImage}
                   alt={garment.name}
@@ -90,8 +90,8 @@ export function ProductSelector({
                   className="object-contain p-3 transition duration-300 group-hover:scale-[1.03]"
                 />
                 {garment.badge && (
-                  <span className="absolute top-2.5 left-2.5 inline-flex items-center gap-1 rounded-full border border-amber-200/35 bg-[#0A1136]/85 px-2.5 py-1 text-[10px] font-semibold text-amber-200 backdrop-blur-sm">
-                    <Sparkles className="h-2.5 w-2.5 text-sky-200" />
+                  <span className="absolute top-2.5 left-2.5 inline-flex items-center gap-1 rounded-full border border-amber-300/35 bg-[#0A0E34]/85 px-2.5 py-1 text-[10px] font-semibold text-amber-200 backdrop-blur-sm">
+                    <Sparkles className="h-2.5 w-2.5 text-cyan-200" />
                     <span>{garment.badge}</span>
                   </span>
                 )}
@@ -106,7 +106,7 @@ export function ProductSelector({
                     <span className="font-semibold text-amber-200">
                       {formatPrice(garment.price, garment.currency)}
                     </span>
-                    <span className="text-sky-200/75">
+                    <span className="text-cyan-200/75">
                       {garment.sizes.join(" ")}
                     </span>
                   </div>
@@ -130,7 +130,7 @@ export function ProductSelector({
                             }
                             className={`h-5 w-5 rounded-full border transition ${
                               selected
-                                ? "scale-110 border-white ring-2 ring-sky-300"
+                                ? "scale-110 border-white ring-2 ring-cyan-300"
                                 : "border-white/30 opacity-80 hover:opacity-100"
                             }`}
                             style={{ backgroundColor: v.colorHex }}
@@ -149,7 +149,7 @@ export function ProductSelector({
                   onClick={() =>
                     onTryProduct(garment, activeVariant, garment.sizes[0])
                   }
-                  className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-sky-200 via-indigo-100 to-amber-200 px-4 py-2.5 text-sm font-bold text-[#090F2E] shadow transition hover:brightness-105 active:scale-[0.98]"
+                  className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-cyan-200 via-amber-100 to-purple-200 px-4 py-2.5 text-sm font-bold text-[#090D2E] shadow transition hover:brightness-105 active:scale-[0.98]"
                 >
                   <Camera className="h-4 w-4" />
                   <span>Try</span>
