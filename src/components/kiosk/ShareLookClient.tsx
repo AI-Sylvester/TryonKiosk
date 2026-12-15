@@ -47,26 +47,28 @@ export function ShareLookClient({
   const downloadUrl = `${imageUrl}?download=1`;
 
   return (
-    <div className="relative flex min-h-screen flex-col items-center justify-center bg-[#070A20] px-4 py-8 text-slate-100">
+    <div className="relative flex min-h-screen flex-col items-center justify-center bg-[#05081A] px-4 py-8 text-slate-100">
       <FairytaleBackdrop showCastle />
-      <div className="fairy-mirror-glow relative z-10 w-full max-w-md rounded-3xl border border-cyan-300/30 bg-[#0D1340]/90 p-5 shadow-2xl backdrop-blur-xl">
+      <div className="fairy-mirror-glow relative z-10 w-full max-w-md rounded-[2rem] border border-white/15 bg-white/[0.06] p-5 shadow-[0_24px_80px_rgba(3,7,28,0.8)] backdrop-blur-2xl sm:p-6">
         <div className="mb-4 flex items-center justify-between">
           <div className="inline-flex items-center gap-2 text-xs font-bold tracking-widest text-white uppercase">
             <Sparkles className="h-4 w-4 text-amber-200" />
             <span className="fairy-shimmer-text">VirtuMa</span>
           </div>
-          <span className="text-[11px] text-cyan-200/80">Genie Wish Pass</span>
+          <span className="rounded-full border border-white/15 bg-white/[0.06] px-2.5 py-0.5 text-[11px] font-medium text-cyan-200">
+            Genie Wish Pass
+          </span>
         </div>
 
         {loading && (
-          <div className="flex aspect-[3/4] flex-col items-center justify-center gap-3 rounded-2xl bg-[#080C28]">
+          <div className="flex aspect-[3/4] flex-col items-center justify-center gap-3 rounded-2xl bg-[#070B26]/80">
             <Loader2 className="h-7 w-7 animate-spin text-cyan-300" />
             <span className="text-sm text-indigo-200">Granting your look…</span>
           </div>
         )}
 
         {!loading && error && (
-          <div className="flex flex-col items-center gap-4 rounded-2xl border border-cyan-300/15 bg-[#080C28] p-8 text-center">
+          <div className="flex flex-col items-center gap-4 rounded-2xl border border-white/10 bg-[#070B26]/80 p-8 text-center">
             <ShieldAlert className="h-10 w-10 text-amber-200" />
             <div>
               <h1 className="text-lg font-semibold text-white">Look Expired</h1>
@@ -74,7 +76,7 @@ export function ShareLookClient({
             </div>
             <Link
               href="/"
-              className="rounded-xl bg-gradient-to-r from-cyan-200 via-amber-100 to-purple-200 px-5 py-2.5 text-sm font-bold text-[#090D2E]"
+              className="rounded-xl bg-gradient-to-r from-cyan-300 via-sky-200 to-amber-200 px-5 py-2.5 text-sm font-bold text-[#070B24]"
             >
               Return to Kiosk
             </Link>
@@ -83,7 +85,7 @@ export function ShareLookClient({
 
         {!loading && record && (
           <div className="flex flex-col gap-4">
-            <div className="relative aspect-[3/4] overflow-hidden rounded-2xl border border-cyan-300/25 bg-[#080C28]">
+            <div className="relative aspect-[3/4] overflow-hidden rounded-2xl border border-white/15 bg-[#070B26]/80">
               <img
                 src={imageUrl}
                 alt={record.garmentName}
@@ -98,7 +100,7 @@ export function ShareLookClient({
               <h1 className="mt-0.5 text-xl font-semibold text-white">
                 {record.garmentName}
               </h1>
-              <div className="mt-1 text-sm text-cyan-100/90">
+              <div className="mt-1 text-sm font-semibold text-cyan-100/90 tabular-nums">
                 {formatPrice(record.garmentPrice, record.garmentCurrency)}
               </div>
             </div>
@@ -106,7 +108,7 @@ export function ShareLookClient({
             <a
               href={downloadUrl}
               download={`tryon-${record.id}.png`}
-              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-cyan-200 via-amber-100 to-purple-200 px-5 py-3 text-sm font-bold text-[#090D2E] transition hover:brightness-105"
+              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-cyan-300 via-sky-200 to-amber-200 px-5 py-3 text-sm font-bold text-[#070B24] shadow-[0_8px_28px_rgba(34,211,238,0.3)] transition hover:brightness-105"
             >
               <Download className="h-4 w-4" />
               <span>Save Photo to Device</span>

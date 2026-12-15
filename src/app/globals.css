@@ -85,10 +85,39 @@ body {
 @keyframes wandGlow {
   0%,
   100% {
-    box-shadow: 0 0 18px rgba(34, 211, 238, 0.35), 0 0 36px rgba(251, 191, 36, 0.2);
+    box-shadow: 0 0 22px rgba(34, 211, 238, 0.28), 0 0 46px rgba(168, 85, 247, 0.16);
   }
   50% {
-    box-shadow: 0 0 28px rgba(34, 211, 238, 0.6), 0 0 54px rgba(192, 132, 252, 0.35);
+    box-shadow: 0 0 34px rgba(34, 211, 238, 0.48), 0 0 68px rgba(251, 191, 36, 0.24);
+  }
+}
+
+@keyframes magicRise {
+  0% {
+    transform: translateY(16px) scale(0.75);
+    opacity: 0;
+  }
+  25% {
+    opacity: 0.9;
+  }
+  80% {
+    opacity: 0.7;
+  }
+  100% {
+    transform: translateY(-48px) scale(1.1);
+    opacity: 0;
+  }
+}
+
+@keyframes auraPulse {
+  0%,
+  100% {
+    transform: scale(0.95);
+    opacity: 0.55;
+  }
+  50% {
+    transform: scale(1.06);
+    opacity: 0.85;
   }
 }
 
@@ -106,6 +135,14 @@ body {
 
 .fairy-twinkle {
   animation: fairyTwinkle 3.2s ease-in-out infinite;
+}
+
+.magic-rise {
+  animation: magicRise 4.4s ease-in-out infinite;
+}
+
+.magic-aura {
+  animation: auraPulse 4s ease-in-out infinite;
 }
 
 .fairy-shimmer-text {

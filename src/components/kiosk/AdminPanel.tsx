@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { formatPrice } from "@/lib/catalog";
 import type { Garment } from "@/lib/types";
+import { FairytaleBackdrop } from "./FairytaleBackdrop";
 
 interface ColorDraft {
   colorName: string;
@@ -289,24 +290,25 @@ export function AdminPanel() {
 
   if (!unlocked) {
     return (
-      <div className="flex min-h-dvh flex-col items-center justify-center bg-zinc-950 px-4 text-zinc-100">
-        <div className="w-full max-w-sm rounded-3xl border border-white/15 bg-zinc-900 p-6 shadow-2xl">
+      <div className="relative flex min-h-dvh flex-col items-center justify-center bg-[#05081A] px-4 text-slate-100">
+        <FairytaleBackdrop showCastle={false} />
+        <div className="fairy-mirror-glow relative z-10 w-full max-w-sm rounded-[2rem] border border-white/15 bg-white/[0.06] p-6 shadow-[0_24px_80px_rgba(3,7,28,0.85)] backdrop-blur-2xl sm:p-7">
           <div className="mb-4 flex items-center justify-between">
             <div className="flex items-center gap-2 text-sm font-bold tracking-widest text-white">
-              <Sparkles className="h-4 w-4 text-amber-300" />
-              <span>KIOSK ADMIN</span>
+              <Sparkles className="h-4 w-4 text-amber-200" />
+              <span className="fairy-shimmer-text">VIRTUMA ADMIN</span>
             </div>
             <Link
               href="/"
-              className="text-xs font-medium text-zinc-400 hover:text-white"
+              className="rounded-full border border-white/15 bg-white/[0.06] px-3 py-1 text-xs font-medium text-cyan-100 hover:bg-white/[0.14]"
             >
               ← Kiosk
             </Link>
           </div>
 
           <form onSubmit={handleUnlock} className="flex flex-col gap-4">
-            <div className="flex items-center gap-2 text-sm text-zinc-300">
-              <Lock className="h-4 w-4 text-amber-300" />
+            <div className="flex items-center gap-2 text-sm text-indigo-100/85">
+              <Lock className="h-4 w-4 text-amber-200" />
               <span>Enter Store Admin PIN</span>
             </div>
 
@@ -317,7 +319,7 @@ export function AdminPanel() {
               onChange={(e) => setPinInput(e.target.value)}
               placeholder="PIN (default: 1234)"
               autoFocus
-              className="min-h-12 rounded-2xl border border-white/15 bg-zinc-950 px-4 text-base text-white outline-none focus:border-amber-300"
+              className="min-h-12 rounded-2xl border border-white/15 bg-[#070B26]/80 px-4 text-base text-white outline-none focus:border-cyan-300"
             />
 
             {authError && (
@@ -327,7 +329,7 @@ export function AdminPanel() {
             <button
               type="submit"
               disabled={authLoading || !pinInput}
-              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-white px-5 py-3 text-sm font-semibold text-zinc-950 transition hover:bg-amber-100 disabled:opacity-40"
+              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-cyan-300 via-sky-200 to-amber-200 px-5 py-3 text-sm font-bold text-[#070B24] shadow-[0_8px_24px_rgba(34,211,238,0.28)] transition hover:brightness-105 disabled:opacity-40"
             >
               {authLoading ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
@@ -342,31 +344,32 @@ export function AdminPanel() {
   }
 
   return (
-    <div className="min-h-dvh bg-zinc-950 text-zinc-100">
-      <header className="sticky top-0 z-20 border-b border-white/10 bg-zinc-950/90 px-4 py-3 backdrop-blur-xl sm:px-8">
+    <div className="relative min-h-dvh bg-[#05081A] text-slate-100">
+      <FairytaleBackdrop showCastle={false} />
+      <header className="sticky top-0 z-20 border-b border-white/10 bg-[#070B26]/85 px-4 py-3 backdrop-blur-2xl sm:px-8">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <Link
               href="/"
-              className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-white/15"
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.06] px-3.5 py-1.5 text-xs font-semibold text-cyan-100 hover:bg-white/[0.14]"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
               <span>Back to Kiosk</span>
             </Link>
-            <h1 className="text-sm font-bold tracking-wider text-white uppercase sm:text-base">
+            <h1 className="fairy-shimmer-text text-sm font-bold tracking-wider uppercase sm:text-base">
               VirtuMa Catalog Admin
             </h1>
           </div>
 
-          <div className="rounded-full border border-emerald-400/30 bg-emerald-500/15 px-3 py-1 text-xs font-semibold text-emerald-200">
+          <div className="rounded-full border border-cyan-300/30 bg-cyan-400/10 px-3 py-1 text-xs font-semibold text-cyan-100">
             {activeCount} / {items.length} Active on Kiosk
           </div>
         </div>
       </header>
 
-      <main className="mx-auto grid max-w-6xl gap-6 px-4 py-6 sm:px-8 lg:grid-cols-12">
+      <main className="relative z-10 mx-auto grid max-w-6xl gap-6 px-4 py-6 sm:px-8 lg:grid-cols-12">
         {/* Left: Add New Product with Multiple Colors & Sizes */}
-        <section className="rounded-3xl border border-white/10 bg-zinc-900/80 p-5 lg:col-span-5">
+        <section className="rounded-3xl border border-white/15 bg-white/[0.05] p-5 shadow-2xl backdrop-blur-2xl lg:col-span-5">
           <h2 className="flex items-center gap-2 text-base font-semibold text-white">
             <Plus className="h-4 w-4 text-amber-300" />
             <span>Add Product</span>
@@ -564,7 +567,7 @@ export function AdminPanel() {
             <button
               type="submit"
               disabled={submitting}
-              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-white px-5 py-3 text-sm font-semibold text-zinc-950 transition hover:bg-amber-100 disabled:opacity-50"
+              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-cyan-300 via-sky-200 to-amber-200 px-5 py-3 text-sm font-bold text-[#070B24] shadow-[0_8px_24px_rgba(34,211,238,0.28)] transition hover:brightness-105 disabled:opacity-50"
             >
               {submitting ? (
                 <>
@@ -582,7 +585,7 @@ export function AdminPanel() {
         </section>
 
         {/* Right: Active / Inactive Product Inventory */}
-        <section className="rounded-3xl border border-white/10 bg-zinc-900/80 p-5 lg:col-span-7">
+        <section className="rounded-3xl border border-white/15 bg-white/[0.05] p-5 shadow-2xl backdrop-blur-2xl lg:col-span-7">
           <div className="mb-4 flex items-center justify-between">
             <h2 className="text-base font-semibold text-white">
               Kiosk Products ({items.length})

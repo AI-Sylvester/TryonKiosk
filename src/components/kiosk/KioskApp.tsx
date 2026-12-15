@@ -203,35 +203,37 @@ export function KioskApp() {
         <FairytaleBackdrop showCastle />
       ) : null}
 
-      {/* Minimal Floating Top Bar */}
-      <header className="pointer-events-none fixed inset-x-0 top-0 z-30 flex items-center justify-between px-4 py-3 sm:px-6">
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-cyan-300/25 bg-[#0C123B]/80 px-3.5 py-1.5 text-xs font-bold tracking-widest text-white shadow backdrop-blur-md">
-          <Sparkles className="h-3.5 w-3.5 text-amber-200" />
-          <span className="fairy-shimmer-text">
-            {DEFAULT_KIOSK_SETTINGS.brandName}
+      {/* Minimal Floating Top Bar aligned with container */}
+      <header className="pointer-events-none fixed inset-x-0 top-0 z-30">
+        <div className="mx-auto flex w-full max-w-6xl items-center justify-between px-4 py-3.5 sm:px-8">
+          <span className="inline-flex h-10 items-center gap-2 rounded-full border border-white/15 bg-[#090F2E]/75 px-4 text-xs font-bold tracking-widest text-white shadow-lg backdrop-blur-xl">
+            <Sparkles className="h-3.5 w-3.5 text-amber-200" />
+            <span className="fairy-shimmer-text">
+              {DEFAULT_KIOSK_SETTINGS.brandName}
+            </span>
           </span>
-        </span>
 
-        <div className="pointer-events-auto flex items-center gap-2">
-          {view !== "terms" && view !== "thankyou" && (
-            <button
-              type="button"
-              onClick={resetSession}
-              className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-cyan-300/25 bg-[#0C123B]/80 px-3.5 py-1.5 text-xs font-semibold text-cyan-100 backdrop-blur-md transition hover:bg-[#16205E]"
+          <div className="pointer-events-auto flex items-center gap-2">
+            {view !== "terms" && view !== "thankyou" && (
+              <button
+                type="button"
+                onClick={resetSession}
+                className="inline-flex h-10 items-center gap-1.5 rounded-full border border-white/15 bg-[#090F2E]/75 px-4 text-xs font-semibold text-cyan-100 shadow-lg backdrop-blur-xl transition hover:border-cyan-300/40 hover:bg-[#131C52]"
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                <span>Reset</span>
+              </button>
+            )}
+
+            <Link
+              href="/admin"
+              aria-label="Admin"
+              title="Admin"
+              className="flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-[#090F2E]/75 text-cyan-100/70 shadow-lg backdrop-blur-xl transition hover:border-cyan-300/40 hover:bg-[#131C52] hover:text-white"
             >
-              <RotateCcw className="h-3.5 w-3.5" />
-              <span>Reset</span>
-            </button>
-          )}
-
-          <Link
-            href="/admin"
-            aria-label="Admin"
-            title="Admin"
-            className="flex h-9 w-9 items-center justify-center rounded-full border border-cyan-300/15 bg-[#0C123B]/70 text-cyan-100/60 backdrop-blur-md transition hover:bg-[#16205E] hover:text-white"
-          >
-            <Lock className="h-3.5 w-3.5" />
-          </Link>
+              <Lock className="h-3.5 w-3.5" />
+            </Link>
+          </div>
         </div>
       </header>
 

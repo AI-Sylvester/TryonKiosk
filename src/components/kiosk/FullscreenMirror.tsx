@@ -389,7 +389,7 @@ export function FullscreenMirror({
   };
 
   return (
-    <div className="relative h-dvh w-full overflow-hidden bg-[#070A20] select-none">
+    <div className="relative h-dvh w-full overflow-hidden bg-[#05081A] select-none">
       <canvas ref={canvasRef} className="hidden" />
       <input
         ref={fileInputRef}
@@ -399,22 +399,26 @@ export function FullscreenMirror({
         className="hidden"
       />
 
-      {/* Enchanted Genie Mirror Frame Overlay */}
-      <div className="pointer-events-none fixed inset-2.5 z-10 rounded-3xl border border-cyan-300/30 shadow-[inset_0_0_28px_rgba(34,211,238,0.18)] sm:inset-4">
+      {/* Sleek Modern Magic Mirror L-Corner Accents */}
+      <div className="pointer-events-none fixed inset-3 z-10 sm:inset-5">
+        <div className="absolute top-0 left-0 h-8 w-8 rounded-tl-2xl border-t-2 border-l-2 border-cyan-300/60" />
+        <div className="absolute top-0 right-0 h-8 w-8 rounded-tr-2xl border-t-2 border-r-2 border-amber-200/60" />
+        <div className="absolute bottom-0 left-0 h-8 w-8 rounded-bl-2xl border-b-2 border-l-2 border-amber-200/40" />
+        <div className="absolute bottom-0 right-0 h-8 w-8 rounded-br-2xl border-b-2 border-r-2 border-cyan-300/40" />
         <SparkleStar
-          size={12}
-          className="fairy-twinkle absolute -top-1.5 left-6 text-amber-200"
+          size={11}
+          className="fairy-twinkle absolute -top-1.5 left-10 text-amber-200"
         />
         <SparkleStar
-          size={12}
-          className="fairy-twinkle absolute -top-1.5 right-6 text-cyan-200"
+          size={11}
+          className="fairy-twinkle absolute -top-1.5 right-10 text-cyan-200"
         />
       </div>
 
       {/* FULL-SCREEN MIRROR / TRY-ON STAGE */}
       <div className="absolute inset-0">
         {stageMode === "camera" && (
-          <div className="relative flex h-full w-full items-center justify-center bg-gradient-to-b from-[#070A20] via-[#0F123B] to-[#190F3B]">
+          <div className="relative flex h-full w-full items-center justify-center bg-gradient-to-b from-[#05081A] via-[#0B1033] to-[#150E36]">
             {cameraState === "ready" || cameraState === "starting" ? (
               <video
                 ref={videoRef}
@@ -428,7 +432,7 @@ export function FullscreenMirror({
               <div className="flex flex-col items-center gap-3 px-6 pb-56 text-center">
                 <FloatingGenieHero size="md" />
                 <div>
-                  <div className="fairy-shimmer-text text-lg font-bold">
+                  <div className="fairy-shimmer-text text-lg font-bold sm:text-xl">
                     {cameraState === "denied"
                       ? "Please allow camera access for your Genie mirror"
                       : "Your Genie awaits — upload a photo to make your wish"}
@@ -445,7 +449,7 @@ export function FullscreenMirror({
                   <button
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
-                    className="inline-flex min-h-12 items-center gap-2 rounded-full bg-gradient-to-r from-cyan-200 via-amber-100 to-purple-200 px-6 py-3 text-sm font-bold text-[#090D2E] shadow-lg transition hover:brightness-105"
+                    className="inline-flex min-h-12 items-center gap-2 rounded-full bg-gradient-to-r from-cyan-300 via-sky-200 to-amber-200 px-6 py-3 text-sm font-bold text-[#070B24] shadow-[0_8px_28px_rgba(34,211,238,0.3)] transition hover:brightness-105"
                   >
                     <Upload className="h-4 w-4" />
                     <span>Upload Photo</span>
@@ -454,7 +458,7 @@ export function FullscreenMirror({
                     type="button"
                     onClick={() => setCameraRetryTick((n) => n + 1)}
                     aria-label="Retry camera"
-                    className="inline-flex min-h-12 items-center gap-2 rounded-full border border-cyan-300/25 bg-[#0F1442]/85 px-4 py-3 text-sm text-cyan-100 hover:bg-[#17205E]"
+                    className="inline-flex min-h-12 items-center gap-2 rounded-full border border-white/15 bg-white/[0.06] px-4 py-3 text-sm text-cyan-100 backdrop-blur-xl hover:bg-white/[0.12]"
                   >
                     <RefreshCw className="h-4 w-4" />
                   </button>
@@ -582,15 +586,15 @@ export function FullscreenMirror({
       </div>
 
       {/* BOTTOM FLOATING GENIE WISH DOCK */}
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-[#070A20] via-[#070A20]/92 to-transparent px-3 pt-12 pb-4 sm:px-6 sm:pb-6">
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-[#05081A] via-[#05081A]/90 to-transparent px-3 pt-12 pb-4 sm:px-6 sm:pb-6">
         <div className="pointer-events-auto mx-auto flex w-full max-w-xl flex-col gap-3">
           {/* 1. CAMERA CAPTURE BAR */}
           {stageMode === "camera" && (
             <>
-              <div className="flex flex-col gap-2.5 rounded-2xl border border-cyan-300/25 bg-[#0E1442]/90 px-3.5 py-2.5 backdrop-blur-md">
+              <div className="flex flex-col gap-2.5 rounded-[1.5rem] border border-white/15 bg-[#090F2E]/85 px-3.5 py-3 shadow-[0_20px_60px_rgba(3,7,28,0.8)] backdrop-blur-2xl">
                 <div className="flex items-center justify-between gap-3">
                   <div className="flex min-w-0 items-center gap-3">
-                    <div className="relative h-12 w-9 shrink-0 overflow-hidden rounded-lg bg-cyan-50">
+                    <div className="relative h-12 w-9 shrink-0 overflow-hidden rounded-xl bg-gradient-to-b from-[#F8FAFC] to-[#E2EAF7]">
                       <Image
                         src={selectedVariant?.imageUrl ?? selectedGarment.imageUrl}
                         alt={selectedGarment.name}
@@ -603,10 +607,10 @@ export function FullscreenMirror({
                       />
                     </div>
                     <div className="min-w-0">
-                      <div className="truncate text-xs font-semibold text-white">
+                      <div className="truncate text-xs font-semibold text-white sm:text-sm">
                         {selectedGarment.name}
                       </div>
-                      <div className="text-[11px] font-medium text-amber-200">
+                      <div className="text-[11px] font-medium text-amber-200 tabular-nums">
                         {formatPrice(selectedGarment.price, selectedGarment.currency)}{" "}
                         • {selectedVariant?.colorName ?? selectedGarment.color} •{" "}
                         {selectedSize}
@@ -616,7 +620,7 @@ export function FullscreenMirror({
                   <button
                     type="button"
                     onClick={onChangeProduct}
-                    className="inline-flex shrink-0 items-center gap-1 rounded-full border border-cyan-300/25 bg-cyan-300/10 px-3 py-1.5 text-xs font-medium text-cyan-100 hover:bg-cyan-300/20"
+                    className="inline-flex shrink-0 items-center gap-1 rounded-full border border-white/15 bg-white/[0.08] px-3 py-1.5 text-xs font-medium text-cyan-100 hover:bg-white/[0.15]"
                   >
                     <ArrowLeft className="h-3.5 w-3.5" />
                     <span>Change</span>
@@ -624,9 +628,9 @@ export function FullscreenMirror({
                 </div>
 
                 {/* Color & Size Wish Selector in Mirror */}
-                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-cyan-300/15 pt-2">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-2.5">
                   {selectedGarment.variants && selectedGarment.variants.length > 0 && (
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex items-center gap-2">
                       {selectedGarment.variants.map((v) => {
                         const isSel = v.id === selectedVariant?.id;
                         return (
@@ -638,8 +642,8 @@ export function FullscreenMirror({
                             onClick={() => onSelectColor(v)}
                             className={`h-6 w-6 rounded-full border transition ${
                               isSel
-                                ? "scale-110 border-white ring-2 ring-cyan-300"
-                                : "border-white/30 opacity-80 hover:opacity-100"
+                                ? "scale-110 border-white ring-2 ring-cyan-300 ring-offset-2 ring-offset-[#090F2E]"
+                                : "border-white/35 opacity-80 hover:opacity-100"
                             }`}
                             style={{ backgroundColor: v.colorHex }}
                           />
@@ -654,10 +658,10 @@ export function FullscreenMirror({
                         key={sz}
                         type="button"
                         onClick={() => onSelectSize(sz)}
-                        className={`rounded-lg px-2 py-1 text-[11px] font-semibold transition ${
+                        className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition ${
                           selectedSize === sz
-                            ? "bg-gradient-to-r from-cyan-200 to-amber-200 text-[#090D2E]"
-                            : "bg-[#17205E] text-indigo-100 hover:bg-[#1E2A78]"
+                            ? "bg-gradient-to-r from-cyan-300 to-amber-200 text-[#070B24]"
+                            : "bg-white/[0.08] text-indigo-100 hover:bg-white/[0.15]"
                         }`}
                       >
                         {sz}
@@ -672,7 +676,7 @@ export function FullscreenMirror({
                   type="button"
                   disabled={cameraState !== "ready"}
                   onClick={() => startCountdown(3)}
-                  className="inline-flex min-h-13 flex-1 items-center justify-center gap-2 rounded-full bg-gradient-to-r from-cyan-200 via-amber-100 to-purple-200 px-6 py-3 text-sm font-bold text-[#090D2E] shadow-xl transition hover:brightness-105 active:scale-[0.98] disabled:opacity-40"
+                  className="inline-flex min-h-13 flex-1 items-center justify-center gap-2 rounded-full bg-gradient-to-r from-cyan-300 via-sky-200 to-amber-200 px-6 py-3 text-sm font-bold text-[#070B24] shadow-[0_8px_28px_rgba(34,211,238,0.3)] transition hover:brightness-105 active:scale-[0.98] disabled:opacity-40"
                 >
                   <Camera className="h-4 w-4" />
                   <span>Snap Photo</span>
@@ -681,7 +685,7 @@ export function FullscreenMirror({
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
                   aria-label="Upload photo"
-                  className="inline-flex min-h-13 items-center justify-center gap-1.5 rounded-full border border-cyan-300/30 bg-[#0E1442]/90 px-5 py-3 text-xs font-semibold text-cyan-100 backdrop-blur-md transition hover:bg-[#17205E]"
+                  className="inline-flex min-h-13 items-center justify-center gap-1.5 rounded-full border border-white/15 bg-[#090F2E]/85 px-5 py-3 text-xs font-semibold text-cyan-100 backdrop-blur-xl transition hover:bg-[#131C52]"
                 >
                   <Upload className="h-4 w-4" />
                   <span>Upload</span>
