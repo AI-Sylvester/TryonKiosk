@@ -304,7 +304,7 @@ export function KioskApp() {
         <div className="relative z-10 flex flex-1 flex-col items-center justify-center gap-4 px-6 text-center">
           <FloatingGenieHero size="lg" />
           <h2 className="fairy-shimmer-text text-3xl font-bold sm:text-4xl">
-            Dhanyavaad! Thank you for visiting VirtuMa
+            Dhanyavaad! Thank you for visiting SS Geeenie
           </h2>
           <p className="text-sm text-cyan-100/80">
             May all your style wishes shine — your private session is cleared!

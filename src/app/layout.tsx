@@ -13,9 +13,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "VirtuMa — Virtual Try-On Kiosk AI",
+  title: "SS Geeenie — Virtual Try-On Kiosk AI",
   description:
-    "VirtuMa interactive AI Smart Mirror & Virtual Fitting Room Kiosk with pose-guided capture and QR mobile sharing.",
+    "SS Geeenie interactive AI Smart Mirror & Virtual Fitting Room Kiosk with pose-guided capture and QR mobile sharing.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

@@ -52,7 +52,7 @@ export function AdminPanel() {
 
   // Add Product Form State
   const [name, setName] = useState<string>("");
-  const [brand, setBrand] = useState<string>("VirtuMa");
+  const [brand, setBrand] = useState<string>("SS Geeenie");
   const [price, setPrice] = useState<string>("3499");
   const [category, setCategory] = useState<Garment["category"]>("tops");
   const [selectedSizes, setSelectedSizes] = useState<string[]>([
@@ -184,7 +184,7 @@ export function AdminPanel() {
     try {
       const form = new FormData();
       form.append("name", name.trim());
-      form.append("brand", brand.trim() || "VirtuMa");
+      form.append("brand", brand.trim() || "SS Geeenie");
       form.append("price", price || "0");
       form.append("category", category);
       form.append("color", variants[0]?.colorName || "Studio Edit");
@@ -296,7 +296,7 @@ export function AdminPanel() {
           <div className="mb-4 flex items-center justify-between">
             <div className="flex items-center gap-2 text-sm font-bold tracking-widest text-white">
               <Sparkles className="h-4 w-4 text-amber-200" />
-              <span className="fairy-shimmer-text">VIRTUMA ADMIN</span>
+              <span className="fairy-shimmer-text">SS GEEENIE ADMIN</span>
             </div>
             <Link
               href="/"
@@ -357,7 +357,7 @@ export function AdminPanel() {
               <span>Back to Kiosk</span>
             </Link>
             <h1 className="fairy-shimmer-text text-sm font-bold tracking-wider uppercase sm:text-base">
-              VirtuMa Catalog Admin
+              SS Geeenie Catalog Admin
             </h1>
           </div>
 

@@ -234,7 +234,7 @@ export async function addCatalogProduct(input: {
     id,
     sku: `VM-CST-${id.slice(-4).toUpperCase()}`,
     name: input.name.trim(),
-    brand: (input.brand || "VirtuMa").trim(),
+    brand: (input.brand || "SS Geeenie").trim(),
     price: Number.isFinite(input.price) && input.price >= 0 ? input.price : 0,
     currency: "INR",
     category: input.category,

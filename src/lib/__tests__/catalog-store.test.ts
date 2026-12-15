@@ -39,7 +39,7 @@ describe("catalog store and admin product controls", () => {
 
     const added = await addCatalogProduct({
       name: "Linen Safari Jacket",
-      brand: "VirtuMa",
+      brand: "SS Geeenie",
       price: 3999,
       category: "outerwear",
       color: "Oatmeal",
@@ -89,7 +89,7 @@ describe("catalog store and admin product controls", () => {
 
     const added = await addCatalogProduct({
       name: "Festive Silk Kurta",
-      brand: "VirtuMa",
+      brand: "SS Geeenie",
       price: 4999,
       category: "tops",
       sizes: ["S", "M", "L", "XL"],

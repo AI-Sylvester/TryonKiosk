@@ -755,7 +755,7 @@ export function FullscreenMirror({
                 <div className="flex items-center gap-2">
                   <Sparkles className="h-4 w-4 shrink-0 text-amber-200" />
                   <span className="text-xs font-semibold text-white sm:text-sm">
-                    Wish granted! Thank you for visiting VirtuMa.
+                    Wish granted! Thank you for visiting SS Geeenie.
                   </span>
                 </div>
                 <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-cyan-400/20 px-2.5 py-0.5 text-[11px] font-semibold text-cyan-100">
@@ -793,7 +793,7 @@ export function FullscreenMirror({
                   <div className="mt-2 flex flex-wrap gap-2">
                     <a
                       href={`${activeResult.resultImageUrl}?download=1`}
-                      download={`virtuma-${activeResult.id}.png`}
+                      download={`ss-geeenie-${activeResult.id}.png`}
                       className="inline-flex items-center gap-1 rounded-full bg-cyan-300/15 px-3 py-1 text-[11px] font-semibold text-cyan-100 hover:bg-cyan-300/25"
                     >
                       <Download className="h-3 w-3" />

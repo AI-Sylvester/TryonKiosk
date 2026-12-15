@@ -54,7 +54,7 @@ export function ShareLookClient({
         <div className="mb-4 flex items-center justify-between">
           <div className="inline-flex items-center gap-2 text-xs font-bold tracking-widest text-white uppercase">
             <Sparkles className="h-4 w-4 text-amber-200" />
-            <span className="fairy-shimmer-text">VirtuMa</span>
+            <span className="fairy-shimmer-text">SS Geeenie</span>
           </div>
           <span className="rounded-full border border-white/15 bg-white/[0.06] px-2.5 py-0.5 text-[11px] font-medium text-cyan-200">
             Genie Wish Pass
