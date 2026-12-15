@@ -33,19 +33,21 @@ describe("catalog store and admin product controls", () => {
 
   it("adds a custom product, toggles active status, and deletes cleanly", async () => {
     const sampleImg = await fs.readFile(
-      path.join(process.cwd(), "public/garments/jacket-denim.png")
+      path.join(process.cwd(), "public/garments/nehru-jacket.png")
     );
 
     const added = await addCatalogProduct({
       name: "Linen Safari Jacket",
       brand: "VirtuMa",
-      price: 210,
+      price: 3999,
       category: "outerwear",
       color: "Oatmeal",
       imageBuffer: sampleImg,
       active: true,
     });
     createdIds.push(added.id);
+
+    expect(added.currency).toBe("INR");
 
     expect(added.isCustom).toBe(true);
     expect(added.active).toBe(true);

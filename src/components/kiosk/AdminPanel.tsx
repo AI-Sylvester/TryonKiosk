@@ -14,6 +14,7 @@ import {
   Trash2,
   Upload,
 } from "lucide-react";
+import { formatPrice } from "@/lib/catalog";
 import type { Garment } from "@/lib/types";
 
 export function AdminPanel() {
@@ -31,7 +32,7 @@ export function AdminPanel() {
   // Add Product Form State
   const [name, setName] = useState<string>("");
   const [brand, setBrand] = useState<string>("VirtuMa");
-  const [price, setPrice] = useState<string>("149");
+  const [price, setPrice] = useState<string>("3499");
   const [category, setCategory] = useState<Garment["category"]>("tops");
   const [color, setColor] = useState<string>("");
   const [sizes, setSizes] = useState<string>("S,M,L,XL");
@@ -329,15 +330,15 @@ export function AdminPanel() {
                   }
                   className="min-h-11 w-full rounded-xl border border-white/15 bg-zinc-950 px-3 text-sm text-white"
                 >
-                  <option value="tops">Tops</option>
-                  <option value="outerwear">Outerwear</option>
-                  <option value="dresses">Dresses</option>
-                  <option value="bottoms">Bottoms</option>
+                  <option value="tops">Tops / Kurtas</option>
+                  <option value="outerwear">Outerwear / Nehru &amp; Bandhgala</option>
+                  <option value="dresses">Dresses / Anarkali &amp; Gown</option>
+                  <option value="bottoms">Bottoms / Churidar &amp; Palazzo</option>
                 </select>
               </div>
               <div>
                 <label className="mb-1 block text-xs font-medium text-zinc-400">
-                  Price (USD)
+                  Price (INR ₹)
                 </label>
                 <input
                   type="number"
@@ -471,7 +472,7 @@ export function AdminPanel() {
                     )}
                   </div>
                   <div className="mt-0.5 text-xs text-zinc-400">
-                    {item.brand} • {item.category} • ${item.price}
+                    {item.brand} • {item.category} • {formatPrice(item.price, item.currency)}
                   </div>
                 </div>
 

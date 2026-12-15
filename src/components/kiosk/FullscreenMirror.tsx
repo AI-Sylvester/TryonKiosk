@@ -10,10 +10,12 @@ import {
   Loader2,
   QrCode,
   RefreshCw,
+  ShieldCheck,
   SlidersHorizontal,
   Upload,
   X,
 } from "lucide-react";
+import { formatPrice } from "@/lib/catalog";
 import { evaluatePoseLandmarks } from "@/lib/pose-evaluator";
 import type {
   Garment,
@@ -75,6 +77,8 @@ export function FullscreenMirror({
   const [countdown, setCountdown] = useState<number | null>(null);
 
   const [pendingGarment, setPendingGarment] = useState<Garment | null>(null);
+  const [termsAccepted, setTermsAccepted] = useState<boolean>(false);
+  const [termsModalOpen, setTermsModalOpen] = useState<boolean>(false);
   const [compareSlider, setCompareSlider] = useState<boolean>(false);
   const [sliderPercent, setSliderPercent] = useState<number>(75);
   const [qrModalOpen, setQrModalOpen] = useState<boolean>(false);
@@ -83,10 +87,15 @@ export function FullscreenMirror({
   const countdownTimerRef = useRef<number | null>(null);
   const countdownActiveRef = useRef<boolean>(false);
   const pendingGarmentRef = useRef<Garment | null>(null);
+  const termsAcceptedRef = useRef<boolean>(false);
 
   useEffect(() => {
     pendingGarmentRef.current = pendingGarment;
   }, [pendingGarment]);
+
+  useEffect(() => {
+    termsAcceptedRef.current = termsAccepted;
+  }, [termsAccepted]);
 
   const stopStream = useCallback(() => {
     if (streamRef.current) {
@@ -298,13 +307,17 @@ export function FullscreenMirror({
               const status = evaluatePoseLandmarks(res.landmarks?.[0] ?? null);
               setPoseStatus(status);
 
-              if (status.ready && !countdownActiveRef.current) {
+              if (
+                status.ready &&
+                termsAcceptedRef.current &&
+                !countdownActiveRef.current
+              ) {
                 if (readySinceRef.current === null) {
                   readySinceRef.current = now;
                 } else if (now - readySinceRef.current >= autoCaptureHoldMs) {
                   startCountdown();
                 }
-              } else if (!status.ready) {
+              } else if (!status.ready || !termsAcceptedRef.current) {
                 readySinceRef.current = null;
               }
             } catch {
@@ -366,6 +379,7 @@ export function FullscreenMirror({
     setCompareSlider(false);
     setQrModalOpen(false);
     setPendingGarment(null);
+    setTermsAccepted(false);
     onRetake();
   };
 
@@ -400,7 +414,7 @@ export function FullscreenMirror({
                 }`}
               />
             ) : (
-              <div className="flex flex-col items-center gap-4 px-6 pb-36 text-center">
+              <div className="flex flex-col items-center gap-4 px-6 pb-64 text-center sm:pb-72">
                 <div className="flex h-16 w-16 items-center justify-center rounded-full border border-white/15 bg-white/5">
                   <Camera className="h-7 w-7 text-amber-300" />
                 </div>
@@ -412,8 +426,9 @@ export function FullscreenMirror({
                 <div className="flex items-center gap-3">
                   <button
                     type="button"
+                    disabled={!termsAccepted}
                     onClick={() => fileInputRef.current?.click()}
-                    className="inline-flex min-h-12 items-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-semibold text-zinc-950 shadow-lg transition hover:bg-amber-100"
+                    className="inline-flex min-h-12 items-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-semibold text-zinc-950 shadow-lg transition hover:bg-amber-100 disabled:cursor-not-allowed disabled:opacity-40"
                   >
                     <Upload className="h-4 w-4" />
                     <span>Upload Photo</span>
@@ -427,6 +442,11 @@ export function FullscreenMirror({
                     <RefreshCw className="h-4 w-4" />
                   </button>
                 </div>
+                {!termsAccepted && (
+                  <p className="text-xs text-amber-200/90">
+                    Accept Terms &amp; Conditions below to take or upload a photo
+                  </p>
+                )}
               </div>
             )}
 
@@ -596,7 +616,7 @@ export function FullscreenMirror({
                       {garment.name}
                     </div>
                     <div className="text-[11px] font-medium text-amber-200">
-                      ${garment.price}
+                      {formatPrice(garment.price, garment.currency)}
                     </div>
                   </div>
                 </button>
@@ -604,24 +624,53 @@ export function FullscreenMirror({
             })}
           </div>
 
+          {/* Terms & Conditions Consent Gate (Mirror Mode only) */}
+          {stageMode === "camera" && (
+            <div className="flex items-center justify-between gap-2 rounded-2xl border border-amber-300/25 bg-zinc-900/90 px-3.5 py-2.5 backdrop-blur-md">
+              <label className="flex cursor-pointer items-center gap-2.5 text-xs text-zinc-100">
+                <input
+                  type="checkbox"
+                  checked={termsAccepted}
+                  onChange={(e) => setTermsAccepted(e.target.checked)}
+                  className="h-5 w-5 shrink-0 cursor-pointer rounded accent-amber-300"
+                />
+                <span>
+                  I accept{" "}
+                  <span className="font-semibold text-amber-200">
+                    Terms &amp; Conditions
+                  </span>{" "}
+                  to capture photo
+                </span>
+              </label>
+              <button
+                type="button"
+                onClick={() => setTermsModalOpen(true)}
+                className="shrink-0 text-xs font-semibold text-amber-200 underline underline-offset-2 hover:text-amber-100"
+              >
+                Terms
+              </button>
+            </div>
+          )}
+
           {/* Minimal Action Row (2 buttons in Mirror mode, max 3 in Result mode) */}
           <div className="flex items-center justify-center gap-2.5">
             {stageMode === "camera" ? (
               <>
                 <button
                   type="button"
-                  disabled={cameraState !== "ready"}
+                  disabled={!termsAccepted || cameraState !== "ready"}
                   onClick={() => startCountdown(3)}
-                  className="inline-flex min-h-13 flex-1 max-w-xs items-center justify-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-semibold text-zinc-950 shadow-xl transition hover:bg-amber-100 active:scale-[0.98] disabled:opacity-40"
+                  className="inline-flex min-h-13 flex-1 max-w-xs items-center justify-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-semibold text-zinc-950 shadow-xl transition hover:bg-amber-100 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   <Camera className="h-4 w-4" />
                   <span>Snap Photo</span>
                 </button>
                 <button
                   type="button"
+                  disabled={!termsAccepted}
                   onClick={() => fileInputRef.current?.click()}
                   aria-label="Upload photo"
-                  className="inline-flex min-h-13 items-center justify-center gap-1.5 rounded-full border border-white/25 bg-zinc-900/90 px-5 py-3 text-xs font-semibold text-white backdrop-blur-md transition hover:bg-zinc-800"
+                  className="inline-flex min-h-13 items-center justify-center gap-1.5 rounded-full border border-white/25 bg-zinc-900/90 px-5 py-3 text-xs font-semibold text-white backdrop-blur-md transition hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   <Upload className="h-4 w-4" />
                   <span>Upload</span>
@@ -668,6 +717,50 @@ export function FullscreenMirror({
           </div>
         </div>
       </div>
+
+      {/* TERMS & CONDITIONS MODAL */}
+      {termsModalOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Terms and Conditions"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/80 p-4 backdrop-blur-md"
+        >
+          <div className="w-full max-w-sm rounded-3xl border border-amber-300/20 bg-zinc-900 p-5 shadow-2xl">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2 text-sm font-semibold text-white">
+                <ShieldCheck className="h-4 w-4 text-emerald-400" />
+                <span>Terms &amp; Privacy</span>
+              </div>
+              <button
+                type="button"
+                aria-label="Close terms"
+                onClick={() => setTermsModalOpen(false)}
+                className="rounded-full p-1.5 text-zinc-400 hover:bg-white/10 hover:text-white"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <ul className="mt-4 space-y-2.5 text-xs leading-relaxed text-zinc-300">
+              <li>• Your photo is used only to render your virtual try-on look.</li>
+              <li>• Captured photos and QR links auto-delete within 15 minutes.</li>
+              <li>• Tap Reset anytime to wipe your session immediately.</li>
+            </ul>
+
+            <button
+              type="button"
+              onClick={() => {
+                setTermsAccepted(true);
+                setTermsModalOpen(false);
+              }}
+              className="mt-5 inline-flex min-h-11 w-full items-center justify-center rounded-2xl bg-white px-4 py-2.5 text-xs font-semibold text-zinc-950 transition hover:bg-amber-100"
+            >
+              Accept &amp; Continue
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* COMPACT QR SHARE MODAL */}
       {qrModalOpen && activeResult && (

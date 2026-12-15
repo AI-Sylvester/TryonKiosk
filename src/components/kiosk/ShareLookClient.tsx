@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Download, Loader2, ShieldAlert, ShieldCheck, Sparkles } from "lucide-react";
+import { formatPrice } from "@/lib/catalog";
 
 interface SharedRecord {
   id: string;
@@ -96,7 +97,7 @@ export function ShareLookClient({
                 {record.garmentName}
               </h1>
               <div className="mt-1 text-sm text-zinc-300">
-                ${record.garmentPrice} {record.garmentCurrency}
+                {formatPrice(record.garmentPrice, record.garmentCurrency)}
               </div>
             </div>
 

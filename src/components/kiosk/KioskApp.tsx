@@ -16,6 +16,7 @@ function makeSessionId(): string {
 
 export function KioskApp() {
   const [sessionId, setSessionId] = useState<string>("");
+  const [sessionResetKey, setSessionResetKey] = useState<number>(0);
   const [capturedPhotoSrc, setCapturedPhotoSrc] = useState<string>("");
   const [isGenerating, setIsGenerating] = useState<boolean>(false);
   const [generatingGarment, setGeneratingGarment] = useState<Garment | null>(
@@ -46,6 +47,7 @@ export function KioskApp() {
     setActiveResult(null);
     setErrorMessage("");
     setSessionId(makeSessionId());
+    setSessionResetKey((k) => k + 1);
 
     if (closingId) {
       fetch(`/api/session/${closingId}`, { method: "DELETE" }).catch(
@@ -193,6 +195,7 @@ export function KioskApp() {
 
       {/* Full-Screen Portrait Mirror Stage */}
       <FullscreenMirror
+        key={sessionResetKey}
         catalog={catalog}
         mirrorCamera={DEFAULT_KIOSK_SETTINGS.mirrorCamera}
         autoCaptureHoldMs={DEFAULT_KIOSK_SETTINGS.autoCaptureHoldMs}

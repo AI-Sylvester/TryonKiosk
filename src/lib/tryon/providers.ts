@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import sharp from "sharp";
+import { formatPrice } from "../catalog";
 import type { TryOnProviderId } from "../types";
 import type { TryOnInferenceInput, TryOnInferenceOutput, TryOnProvider } from "./types";
 
@@ -119,7 +120,7 @@ const mockTryOnProvider: TryOnProvider = {
         <rect x="28" y="${TARGET_HEIGHT - 134}" width="${TARGET_WIDTH - 56}" height="104" rx="20" fill="#18181b" fill-opacity="0.85" stroke="#ffffff" stroke-opacity="0.16"/>
         <text x="52" y="${TARGET_HEIGHT - 92}" fill="#a1a1aa" font-family="Arial, sans-serif" font-size="13" font-weight="600" letter-spacing="1.4">${escapeXml(input.garment.brand.toUpperCase())}</text>
         <text x="52" y="${TARGET_HEIGHT - 64}" fill="#ffffff" font-family="Arial, sans-serif" font-size="22" font-weight="700">${escapeXml(input.garment.name)}</text>
-        <text x="52" y="${TARGET_HEIGHT - 42}" fill="#d4d4d8" font-family="Arial, sans-serif" font-size="14">${escapeXml(input.garment.color)} • $${input.garment.price} ${escapeXml(input.garment.currency)}</text>
+        <text x="52" y="${TARGET_HEIGHT - 42}" fill="#d4d4d8" font-family="Arial, sans-serif" font-size="14">${escapeXml(input.garment.color)} • ${escapeXml(formatPrice(input.garment.price, input.garment.currency))}</text>
       </svg>`
     );
 

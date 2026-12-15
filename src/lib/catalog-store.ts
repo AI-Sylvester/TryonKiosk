@@ -173,11 +173,11 @@ export async function addCatalogProduct(input: {
 
   const product: Garment = {
     id,
-    sku: `AV-CST-${id.slice(-4).toUpperCase()}`,
+    sku: `VM-CST-${id.slice(-4).toUpperCase()}`,
     name: input.name.trim(),
     brand: (input.brand || "VirtuMa").trim(),
     price: Number.isFinite(input.price) && input.price >= 0 ? input.price : 0,
-    currency: "USD",
+    currency: "INR",
     category: input.category,
     tryOnCategory: categoryToTryOnCategory(input.category),
     color: (input.color || "Studio Edit").trim(),
