@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Image from "next/image";
-import { Camera, Sparkles, Wand2 } from "lucide-react";
+import { Camera, Palette, QrCode, Sparkles, Wand2 } from "lucide-react";
 import { formatPrice } from "@/lib/catalog";
 import type {
   ColorMode,
@@ -41,11 +41,29 @@ export function ProductSelector({
   const isGenie = themeStyle === "genie";
   const isLight = colorMode === "light";
 
+  const highlights = [
+    {
+      icon: Camera,
+      label:
+        deviceMode === "mobile"
+          ? "Live Mobile Camera"
+          : "Instant AI Magic Mirror",
+    },
+    {
+      icon: Palette,
+      label: "Switch Colors Live",
+    },
+    {
+      icon: QrCode,
+      label: "Save Look via QR",
+    },
+  ];
+
   return (
     <div className="relative z-10 mx-auto flex w-full max-w-6xl flex-1 flex-col justify-between gap-6 px-4 pt-18 pb-7 sm:px-8 sm:pt-20">
-      {/* Header Banner (Genie Hero vs Clean Minimalist Normal Header) */}
+      {/* Attractive Welcome & Interactive Try-On Home Hero */}
       <div
-        className={`relative overflow-hidden rounded-[2rem] border px-5 py-4 shadow-xl backdrop-blur-2xl sm:px-8 sm:py-5 ${
+        className={`relative overflow-hidden rounded-[2rem] border px-5 py-5 shadow-xl backdrop-blur-2xl sm:px-8 sm:py-6 ${
           isLight
             ? "border-slate-200/90 bg-white/85 text-slate-900"
             : isGenie
@@ -54,7 +72,7 @@ export function ProductSelector({
         }`}
       >
         <div
-          className={`relative flex flex-col items-center justify-between gap-4 ${
+          className={`relative flex flex-col items-center justify-between gap-5 ${
             isGenie ? "md:flex-row md:gap-8" : "text-center"
           }`}
         >
@@ -77,16 +95,14 @@ export function ProductSelector({
               )}
               <span>
                 {hasCapturedPhoto
-                  ? "Switch Outfit or Color"
-                  : deviceMode === "mobile"
-                  ? "Mobile Camera Mode"
+                  ? "Your Photo Is Ready • Pick Another Look"
                   : isGenie
-                  ? "Genie Magic Wardrobe"
-                  : "Virtual Fitting Collection"}
+                  ? "SS Geeenie • AI Virtual Fitting Mirror"
+                  : "SS Geeenie • Virtual Fitting Room"}
               </span>
             </div>
 
-            <h2
+            <h1
               className={`mt-2.5 text-2xl font-bold tracking-tight sm:text-4xl ${
                 isGenie && !isLight
                   ? "fairy-shimmer-text"
@@ -96,21 +112,46 @@ export function ProductSelector({
               }`}
             >
               {hasCapturedPhoto
-                ? "Switch Your Look"
+                ? "Try Another Outfit Instantly"
                 : isGenie
-                ? "Make Your Fashion Wish"
-                : "Choose Your Look"}
-            </h2>
+                ? "Step In. Make Your Style Wish."
+                : "See Yourself in Any Outfit"}
+            </h1>
 
             <p
               className={`mt-1.5 text-xs leading-relaxed sm:text-sm ${
-                isGenie ? "max-w-lg" : "mx-auto max-w-lg"
-              } ${isLight ? "text-slate-600" : "text-indigo-100/80"}`}
+                isGenie ? "max-w-xl" : "mx-auto max-w-xl"
+              } ${isLight ? "text-slate-600" : "text-indigo-100/85"}`}
             >
-              Choose an outfit and shade below, then tap{" "}
-              <span className="font-semibold">Try</span> to open{" "}
-              {deviceMode === "mobile" ? "your mobile camera" : "the mirror"}.
+              Pick your favorite outfit and shade below, tap{" "}
+              <span className="font-semibold">Try</span>, and watch{" "}
+              <span className="font-semibold">SS Geeenie</span> drape it on you
+              in seconds — no changing room needed.
             </p>
+
+            {/* 3 Scannable Experience Highlights */}
+            <div
+              className={`mt-4 flex flex-wrap items-center gap-2 ${
+                isGenie ? "justify-center md:justify-start" : "justify-center"
+              }`}
+            >
+              {highlights.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <span
+                    key={item.label}
+                    className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-medium ${
+                      isLight
+                        ? "border-slate-200 bg-slate-50 text-slate-700"
+                        : "border-white/15 bg-white/[0.07] text-cyan-100/90"
+                    }`}
+                  >
+                    <Icon className="h-3.5 w-3.5 text-amber-400" />
+                    <span>{item.label}</span>
+                  </span>
+                );
+              })}
+            </div>
           </div>
 
           {isGenie && (

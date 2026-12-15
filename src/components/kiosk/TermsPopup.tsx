@@ -1,16 +1,17 @@
 "use client";
 
-import { ArrowRight, Check, ShieldCheck, Sparkles } from "lucide-react";
+import { ArrowRight, Check, ShieldCheck, Sparkles, X } from "lucide-react";
 import type { ColorMode, ThemeStyle } from "@/lib/types";
-import { FairytaleBackdrop } from "./FairytaleBackdrop";
 import { FloatingGenieHero } from "./GenieCompanions";
 
 interface TermsPopupProps {
   accepted: boolean;
   themeStyle: ThemeStyle;
   colorMode: ColorMode;
+  selectedOutfitName?: string;
   onToggleAccepted: (next: boolean) => void;
   onProceed: () => void;
+  onClose?: () => void;
 }
 
 const TERMS_POINTS = [
@@ -23,45 +24,60 @@ export function TermsPopup({
   accepted,
   themeStyle,
   colorMode,
+  selectedOutfitName,
   onToggleAccepted,
   onProceed,
+  onClose,
 }: TermsPopupProps) {
   const isGenie = themeStyle === "genie";
   const isLight = colorMode === "light";
 
   return (
-    <div className="relative flex min-h-dvh w-full items-center justify-center overflow-hidden px-4 pt-16 pb-8 sm:px-8">
-      <FairytaleBackdrop
-        showCastle
-        themeStyle={themeStyle}
-        colorMode={colorMode}
-      />
-
+    <div
+      className={`fixed inset-0 z-50 flex items-center justify-center overflow-y-auto px-4 py-6 backdrop-blur-xl ${
+        isLight ? "bg-slate-900/45" : "bg-[#040717]/80"
+      }`}
+    >
       <div
-        className={`relative z-10 flex w-full flex-col items-center justify-center gap-6 ${
-          isGenie ? "max-w-4xl md:flex-row md:gap-10" : "max-w-md"
+        className={`relative flex w-full flex-col items-center justify-center gap-5 ${
+          isGenie ? "max-w-4xl md:flex-row md:gap-8" : "max-w-md"
         }`}
       >
-        {/* Left (Genie Mode): Welcoming Genie Rising from the Golden Magic Lamp */}
+        {/* Genie Companion beside Modal */}
         {isGenie && (
-          <div className="flex shrink-0 flex-col items-center">
-            <FloatingGenieHero size="lg" speech="Your style wish awaits" />
+          <div className="hidden shrink-0 flex-col items-center md:flex">
+            <FloatingGenieHero size="lg" speech="Almost ready!" />
           </div>
         )}
 
-        {/* Right / Centered: Modern Frosted Glass Welcome & Terms Card */}
+        {/* Terms Confirmation Card */}
         <div
           role="dialog"
           aria-modal="true"
-          aria-label="Welcome and Terms"
-          className={`w-full max-w-md rounded-[2rem] border p-6 shadow-2xl backdrop-blur-2xl sm:p-7 ${
+          aria-label="Terms and Conditions"
+          className={`relative w-full max-w-md rounded-[2rem] border p-6 shadow-2xl backdrop-blur-2xl sm:p-7 ${
             isLight
-              ? "border-slate-200/90 bg-white/90 text-slate-900"
+              ? "border-slate-200 bg-white text-slate-900"
               : isGenie
-              ? "fairy-mirror-glow border-white/15 bg-white/[0.06] text-white"
-              : "border-white/15 bg-zinc-900/90 text-white"
+              ? "fairy-mirror-glow border-white/20 bg-[#0D133E]/95 text-white"
+              : "border-white/15 bg-zinc-900/95 text-white"
           }`}
         >
+          {onClose && (
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close terms"
+              className={`absolute top-5 right-5 flex h-9 w-9 items-center justify-center rounded-full border transition ${
+                isLight
+                  ? "border-slate-200 bg-slate-100 text-slate-600 hover:bg-slate-200"
+                  : "border-white/15 bg-white/[0.06] text-slate-300 hover:bg-white/[0.15] hover:text-white"
+              }`}
+            >
+              <X className="h-4 w-4" />
+            </button>
+          )}
+
           <div
             className={`h-0.5 w-16 rounded-full ${
               isGenie
@@ -70,37 +86,33 @@ export function TermsPopup({
             }`}
           />
 
-          {/* Concise 2-Line App Heading */}
-          <div className="mt-3 flex items-center gap-2">
+          <div className="mt-3 flex items-center gap-2 pr-8">
             {!isGenie && <Sparkles className="h-5 w-5 text-amber-400" />}
-            <h1
-              className={`text-2xl font-bold tracking-tight sm:text-3xl ${
-                isGenie && !isLight
-                  ? "fairy-shimmer-text"
-                  : isLight
-                  ? "text-slate-900"
-                  : "text-white"
+            <h2
+              className={`text-xl font-bold tracking-tight sm:text-2xl ${
+                isGenie && !isLight ? "fairy-shimmer-text" : ""
               }`}
             >
-              Welcome to SS Geeenie
-            </h1>
+              Before We Open Your Mirror
+            </h2>
           </div>
+
           <p
-            className={`mt-1 text-sm leading-relaxed ${
+            className={`mt-1 text-xs leading-relaxed sm:text-sm ${
               isLight ? "text-slate-600" : "text-indigo-100/80"
             }`}
           >
-            {isGenie
-              ? "Genie AI style mirror — pick your wish, swap colors, and save via QR."
-              : "AI virtual try-on mirror for Indian outfits — snap, preview, and save via QR."}
+            {selectedOutfitName
+              ? `Ready to try ${selectedOutfitName} on SS Geeenie — accept below to continue.`
+              : "Accept the privacy terms below to open the mirror."}
           </p>
 
           {/* Terms Below */}
           <div
-            className={`mt-5 rounded-2xl border p-4 ${
+            className={`mt-4 rounded-2xl border p-4 ${
               isLight
-                ? "border-slate-200 bg-slate-50/90"
-                : "border-white/10 bg-[#070B26]/70"
+                ? "border-slate-200 bg-slate-50"
+                : "border-white/10 bg-[#070B26]/80"
             }`}
           >
             <div
@@ -111,7 +123,7 @@ export function TermsPopup({
               <ShieldCheck className="h-4 w-4 text-amber-400" />
               <span>Terms &amp; Conditions</span>
             </div>
-            <ul className="mt-3 space-y-2">
+            <ul className="mt-2.5 space-y-2">
               {TERMS_POINTS.map((line) => (
                 <li
                   key={line}
@@ -138,7 +150,7 @@ export function TermsPopup({
             className={`mt-4 flex cursor-pointer items-center gap-3 rounded-2xl border px-4 py-3.5 transition ${
               isLight
                 ? "border-slate-200 bg-slate-50 hover:border-cyan-500/50"
-                : "border-white/15 bg-[#070B26]/65 hover:border-cyan-300/50"
+                : "border-white/15 bg-[#070B26]/70 hover:border-cyan-300/50"
             }`}
           >
             <input
@@ -164,7 +176,7 @@ export function TermsPopup({
                 : "bg-white text-zinc-950"
             }`}
           >
-            <span>Proceed</span>
+            <span>Proceed to Mirror</span>
             <ArrowRight className="h-5 w-5" />
           </button>
         </div>

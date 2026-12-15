@@ -20,7 +20,7 @@ import { FloatingGenieHero } from "./GenieCompanions";
 import { ProductSelector } from "./ProductSelector";
 import { TermsPopup } from "./TermsPopup";
 
-type KioskView = "terms" | "products" | "mirror" | "thankyou";
+type KioskView = "products" | "mirror" | "thankyou";
 
 function makeSessionId(): string {
   if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
@@ -30,8 +30,9 @@ function makeSessionId(): string {
 }
 
 export function KioskApp() {
-  const [view, setView] = useState<KioskView>("terms");
+  const [view, setView] = useState<KioskView>("products");
   const [termsAccepted, setTermsAccepted] = useState<boolean>(false);
+  const [showTermsModal, setShowTermsModal] = useState<boolean>(false);
 
   const [sessionId, setSessionId] = useState<string>("");
   const [selectedGarment, setSelectedGarment] = useState<Garment | null>(null);
@@ -72,8 +73,9 @@ export function KioskApp() {
 
   const resetSession = useCallback(async () => {
     const closingId = sessionId;
-    setView("terms");
+    setView("products");
     setTermsAccepted(false);
+    setShowTermsModal(false);
     setSelectedGarment(null);
     setSelectedVariant(null);
     setSelectedSize("M");
@@ -91,6 +93,7 @@ export function KioskApp() {
   }, [sessionId]);
 
   const finishWithThankYou = useCallback(() => {
+    setShowTermsModal(false);
     setView("thankyou");
     window.setTimeout(() => {
       resetSession();
@@ -102,7 +105,12 @@ export function KioskApp() {
   }, []);
 
   useEffect(() => {
-    if (view === "terms" || view === "thankyou" || isGenerating) return;
+    const hasActiveUserData =
+      view === "mirror" ||
+      showTermsModal ||
+      termsAccepted ||
+      Boolean(capturedPhotoSrc);
+    if (!hasActiveUserData || view === "thankyou" || isGenerating) return;
 
     lastActivityRef.current = Date.now();
     const events = ["pointerdown", "keydown", "touchstart", "mousemove"];
@@ -124,7 +132,15 @@ export function KioskApp() {
       events.forEach((evt) => window.removeEventListener(evt, onInteract));
       window.clearInterval(timer);
     };
-  }, [isGenerating, resetSession, touchActivity, view]);
+  }, [
+    capturedPhotoSrc,
+    isGenerating,
+    resetSession,
+    showTermsModal,
+    termsAccepted,
+    touchActivity,
+    view,
+  ]);
 
   const runTryOn = useCallback(
     async (
@@ -180,7 +196,11 @@ export function KioskApp() {
   const handleProceedFromTerms = () => {
     if (!termsAccepted) return;
     if (!sessionId) setSessionId(makeSessionId());
-    setView("products");
+    setShowTermsModal(false);
+    setView("mirror");
+    if (capturedPhotoSrc && selectedGarment) {
+      runTryOn(capturedPhotoSrc, selectedGarment, selectedVariant, selectedSize);
+    }
   };
 
   const handleTryProduct = (
@@ -195,6 +215,12 @@ export function KioskApp() {
     setSelectedSize(resolvedSize);
     setActiveResult(null);
     setErrorMessage("");
+
+    if (!termsAccepted) {
+      setShowTermsModal(true);
+      return;
+    }
+
     setView("mirror");
     if (capturedPhotoSrc) {
       runTryOn(capturedPhotoSrc, garment, resolvedVariant, resolvedSize);
@@ -252,20 +278,21 @@ export function KioskApp() {
           </span>
 
           <div className="pointer-events-auto flex items-center gap-2">
-            {view !== "terms" && view !== "thankyou" && (
-              <button
-                type="button"
-                onClick={resetSession}
-                className={`inline-flex h-10 items-center gap-1.5 rounded-full border px-4 text-xs font-semibold shadow-lg backdrop-blur-xl transition ${
-                  isLight
-                    ? "border-slate-200/90 bg-white/85 text-slate-800 hover:bg-slate-100"
-                    : "border-white/15 bg-[#090F2E]/75 text-cyan-100 hover:border-cyan-300/40 hover:bg-[#131C52]"
-                }`}
-              >
-                <RotateCcw className="h-3.5 w-3.5" />
-                <span>Reset</span>
-              </button>
-            )}
+            {(view !== "products" || termsAccepted || Boolean(capturedPhotoSrc)) &&
+              view !== "thankyou" && (
+                <button
+                  type="button"
+                  onClick={resetSession}
+                  className={`inline-flex h-10 items-center gap-1.5 rounded-full border px-4 text-xs font-semibold shadow-lg backdrop-blur-xl transition ${
+                    isLight
+                      ? "border-slate-200/90 bg-white/85 text-slate-800 hover:bg-slate-100"
+                      : "border-white/15 bg-[#090F2E]/75 text-cyan-100 hover:border-cyan-300/40 hover:bg-[#131C52]"
+                  }`}
+                >
+                  <RotateCcw className="h-3.5 w-3.5" />
+                  <span>Reset</span>
+                </button>
+              )}
 
             <Link
               href="/admin"
@@ -300,18 +327,7 @@ export function KioskApp() {
         </div>
       )}
 
-      {/* Stage 1: Welcome + Terms Popup */}
-      {view === "terms" && (
-        <TermsPopup
-          accepted={termsAccepted}
-          themeStyle={uiSettings.themeStyle}
-          colorMode={uiSettings.colorMode}
-          onToggleAccepted={setTermsAccepted}
-          onProceed={handleProceedFromTerms}
-        />
-      )}
-
-      {/* Stage 2: Product Selection with 'Try' button */}
+      {/* Home Stage: Product Selection with attractive intro & 'Try' button */}
       {view === "products" && (
         <ProductSelector
           catalog={catalog}
@@ -320,6 +336,19 @@ export function KioskApp() {
           colorMode={uiSettings.colorMode}
           deviceMode={uiSettings.deviceMode}
           onTryProduct={handleTryProduct}
+        />
+      )}
+
+      {/* Terms Popup shown when tapping Try before opening Mirror */}
+      {showTermsModal && (
+        <TermsPopup
+          accepted={termsAccepted}
+          themeStyle={uiSettings.themeStyle}
+          colorMode={uiSettings.colorMode}
+          selectedOutfitName={selectedGarment?.name}
+          onToggleAccepted={setTermsAccepted}
+          onProceed={handleProceedFromTerms}
+          onClose={() => setShowTermsModal(false)}
         />
       )}
 
