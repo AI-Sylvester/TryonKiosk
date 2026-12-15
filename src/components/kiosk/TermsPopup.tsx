@@ -1,8 +1,8 @@
 "use client";
 
-import { ArrowRight, ShieldCheck, Sparkles } from "lucide-react";
+import { ArrowRight, ShieldCheck } from "lucide-react";
 import { FairytaleBackdrop } from "./FairytaleBackdrop";
-import { GenieCompanion, MagicLampCompanion } from "./GenieCompanions";
+import { BottomMagicLamp, FloatingGenieSprite } from "./GenieCompanions";
 
 interface TermsPopupProps {
   accepted: boolean;
@@ -16,23 +16,19 @@ export function TermsPopup({
   onProceed,
 }: TermsPopupProps) {
   return (
-    <div className="relative flex min-h-dvh w-full items-center justify-center overflow-hidden px-4 py-8">
+    <div className="relative flex min-h-dvh w-full flex-col items-center justify-center overflow-hidden px-4 py-8">
       <FairytaleBackdrop showCastle />
 
-      {/* Genie Wish Welcome & Terms Modal */}
+      {/* Genie Wish Welcome & Terms Modal with Floating Genie Top & Magic Lamp Down */}
       <div
         role="dialog"
         aria-modal="true"
         aria-label="Welcome and Terms"
-        className="fairy-mirror-glow relative z-10 mt-6 w-full max-w-md rounded-3xl border border-cyan-300/30 bg-[#0D1340]/90 p-6 shadow-2xl backdrop-blur-xl sm:p-7"
+        className="fairy-mirror-glow relative z-10 mt-14 w-full max-w-md rounded-3xl border border-cyan-300/30 bg-[#0D1340]/90 p-6 shadow-2xl backdrop-blur-xl sm:p-7"
       >
-        {/* Animated Cartoon Genie & Magic Lamp Greeting */}
-        <div className="-mt-14 mb-3 flex items-end justify-center gap-5">
-          <GenieCompanion size="md" speech="Make a wish!" />
-          <div className="mb-7 flex h-10 w-10 items-center justify-center rounded-full border border-amber-300/50 bg-[#1B1654] text-amber-200 shadow-lg">
-            <Sparkles className="h-5 w-5" />
-          </div>
-          <MagicLampCompanion size="md" speech="Your command!" />
+        {/* Floating Transparent Genie Hovering Freely Above */}
+        <div className="-mt-24 mb-2 flex justify-center">
+          <FloatingGenieSprite size="md" speech="Make a style wish!" />
         </div>
 
         {/* Concise 2-Line App Heading */}
@@ -80,6 +76,11 @@ export function TermsPopup({
           <span>Proceed</span>
           <ArrowRight className="h-5 w-5" />
         </button>
+
+        {/* Golden Magic Lamp Resting Down Below */}
+        <div className="mt-4 flex justify-center">
+          <BottomMagicLamp size="sm" label="Your wish awaits" />
+        </div>
       </div>
     </div>
   );

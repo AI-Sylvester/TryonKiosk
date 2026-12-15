@@ -5,7 +5,7 @@ import Image from "next/image";
 import { Camera, Sparkles, Wand2 } from "lucide-react";
 import { formatPrice } from "@/lib/catalog";
 import type { Garment, GarmentVariant } from "@/lib/types";
-import { GenieCompanion, MagicLampCompanion } from "./GenieCompanions";
+import { BottomMagicLamp, FloatingGenieSprite } from "./GenieCompanions";
 
 interface ProductSelectorProps {
   catalog: Garment[];
@@ -27,42 +27,32 @@ export function ProductSelector({
   >({});
 
   return (
-    <div className="relative z-10 mx-auto flex w-full max-w-5xl flex-1 flex-col gap-5 px-4 pt-18 pb-8 sm:px-8 sm:pt-20">
-      {/* Genie & Magic Lamp Header */}
-      <div className="flex items-center justify-center gap-3 sm:gap-6">
-        <div className="hidden sm:block">
-          <GenieCompanion size="sm" speech="What is your wish?" />
-        </div>
+    <div className="relative z-10 mx-auto flex w-full max-w-5xl flex-1 flex-col gap-5 px-4 pt-16 pb-8 sm:px-8 sm:pt-18">
+      {/* Floating Genie + Header */}
+      <div className="flex flex-col items-center gap-2 sm:flex-row sm:justify-center sm:gap-5">
+        <FloatingGenieSprite
+          size="sm"
+          speech={hasCapturedPhoto ? "Wish again!" : "What is your wish?"}
+        />
 
-        <div className="text-center">
+        <div className="text-center sm:text-left">
           <div className="inline-flex items-center gap-1.5 rounded-full border border-cyan-300/30 bg-[#12164D]/80 px-3.5 py-1 text-xs font-semibold text-cyan-100 shadow backdrop-blur-md">
             <Wand2 className="h-3.5 w-3.5 text-amber-200" />
             <span>
               {hasCapturedPhoto
-                ? "Wish again — switch outfit or color on your photo"
+                ? "Switch outfit or color wish anytime"
                 : "Genie Wardrobe • Pick any style & color wish"}
             </span>
           </div>
-          <h2 className="fairy-shimmer-text mt-2 text-2xl font-bold tracking-tight sm:text-3xl">
+          <h2 className="fairy-shimmer-text mt-1.5 text-2xl font-bold tracking-tight sm:text-3xl">
             Wish Your Look
           </h2>
-          <p className="mt-1 text-xs text-indigo-200/80 sm:text-sm">
+          <p className="mt-0.5 text-xs text-indigo-200/80 sm:text-sm">
             As you wish, outfits &amp; colors transform — tap{" "}
             <span className="font-semibold text-cyan-100">Try</span> for the
             magic mirror
           </p>
         </div>
-
-        <div className="hidden sm:block">
-          <MagicLampCompanion size="sm" speech="Tap Try for magic!" />
-        </div>
-      </div>
-
-      {/* Compact Mobile Cartoon Companions */}
-      <div className="flex items-center justify-center gap-6 sm:hidden">
-        <GenieCompanion size="sm" />
-        <Sparkles className="h-4 w-4 text-amber-200" />
-        <MagicLampCompanion size="sm" />
       </div>
 
       {/* Visual Product Grid with Color Swatches + 'Try' Button */}
@@ -149,7 +139,7 @@ export function ProductSelector({
                   onClick={() =>
                     onTryProduct(garment, activeVariant, garment.sizes[0])
                   }
-                  className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-cyan-200 via-amber-100 to-purple-200 px-4 py-2.5 text-sm font-bold text-[#090D2E] shadow transition hover:brightness-105 active:scale-[0.98]"
+                  className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-cyan-200 via-amber-100 to-purple-200 px-4 py-2.5 text-sm font-bold text-[#090F2E] shadow transition hover:brightness-105 active:scale-[0.98]"
                 >
                   <Camera className="h-4 w-4" />
                   <span>Try</span>
@@ -158,6 +148,11 @@ export function ProductSelector({
             </div>
           );
         })}
+      </div>
+
+      {/* Golden Magic Lamp Anchored at the Bottom */}
+      <div className="mt-1 flex justify-center">
+        <BottomMagicLamp size="md" label="Rub the lamp — tap Try above" />
       </div>
     </div>
   );

@@ -27,7 +27,11 @@ import type {
   TryOnResultItem,
 } from "@/lib/types";
 import { SparkleStar } from "./FairytaleBackdrop";
-import { GenieCompanion, MagicLampCompanion } from "./GenieCompanions";
+import {
+  BottomMagicLamp,
+  FloatingGenieHero,
+  FloatingGenieSprite,
+} from "./GenieCompanions";
 
 interface FullscreenMirrorProps {
   selectedGarment: Garment;
@@ -421,14 +425,8 @@ export function FullscreenMirror({
                 }`}
               />
             ) : (
-              <div className="flex flex-col items-center gap-4 px-6 pb-56 text-center">
-                <div className="flex items-center gap-4">
-                  <GenieCompanion size="sm" />
-                  <div className="flex h-14 w-14 items-center justify-center rounded-full border border-cyan-300/40 bg-[#12164D]/90 shadow-lg">
-                    <Camera className="h-6 w-6 text-cyan-200" />
-                  </div>
-                  <MagicLampCompanion size="sm" />
-                </div>
+              <div className="flex flex-col items-center gap-3 px-6 pb-56 text-center">
+                <FloatingGenieHero size="md" />
                 <div>
                   <div className="fairy-shimmer-text text-lg font-bold">
                     {cameraState === "denied"
@@ -696,11 +694,19 @@ export function FullscreenMirror({
           {stageMode === "portrait" && isGenerating && (
             <div className="fairy-mirror-glow rounded-3xl border border-cyan-300/30 bg-[#0D1340]/95 p-4 shadow-2xl backdrop-blur-xl">
               <div className="flex items-center justify-between gap-2 text-xs">
-                <div className="flex items-center gap-2 font-semibold text-white">
-                  <Loader2 className="h-4 w-4 animate-spin text-cyan-300" />
-                  <span>
-                    Genie magic transforming {selectedGarment.name}…
-                  </span>
+                <div className="flex items-center gap-2.5 font-semibold text-white">
+                  <FloatingGenieSprite size="sm" />
+                  <div>
+                    <div className="flex items-center gap-1.5">
+                      <Loader2 className="h-3.5 w-3.5 animate-spin text-cyan-300" />
+                      <span>
+                        Genie magic transforming {selectedGarment.name}…
+                      </span>
+                    </div>
+                    <div className="mt-0.5 text-[11px] font-normal text-indigo-200/80">
+                      Granting your wish — tailoring fabric &amp; color glow
+                    </div>
+                  </div>
                 </div>
                 <span className="shrink-0 font-mono font-semibold text-amber-200">
                   {(elapsedMs / 1000).toFixed(1)}s
@@ -722,8 +728,12 @@ export function FullscreenMirror({
               </div>
 
               <div className="mt-2 flex items-center justify-between text-[11px] text-indigo-200/80">
-                <span>Granting your wish — tailoring fabric &amp; color glow</span>
+                <span>Rubbing the lamp…</span>
                 <span>{progressPercent}%</span>
+              </div>
+
+              <div className="mt-1 flex justify-center">
+                <BottomMagicLamp size="sm" />
               </div>
             </div>
           )}
@@ -911,6 +921,13 @@ export function FullscreenMirror({
                 <Camera className="h-4 w-4" />
                 <span>Retake</span>
               </button>
+            </div>
+          )}
+
+          {/* Golden Magic Lamp Subtle Anchor at Very Bottom */}
+          {stageMode === "camera" && (
+            <div className="flex justify-center pt-0.5">
+              <BottomMagicLamp size="sm" />
             </div>
           )}
         </div>

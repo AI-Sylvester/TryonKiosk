@@ -2,12 +2,12 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { AlertTriangle, Heart, Lock, RotateCcw, Sparkles } from "lucide-react";
+import { AlertTriangle, Lock, RotateCcw, Sparkles } from "lucide-react";
 import { DEFAULT_KIOSK_SETTINGS, GARMENT_CATALOG } from "@/lib/catalog";
 import type { Garment, GarmentVariant, TryOnResultItem } from "@/lib/types";
 import { FairytaleBackdrop } from "./FairytaleBackdrop";
 import { FullscreenMirror } from "./FullscreenMirror";
-import { GenieCompanion, MagicLampCompanion } from "./GenieCompanions";
+import { FloatingGenieHero } from "./GenieCompanions";
 import { ProductSelector } from "./ProductSelector";
 import { TermsPopup } from "./TermsPopup";
 
@@ -299,14 +299,8 @@ export function KioskApp() {
 
       {/* Brief Warm Genie Farewell Screen before returning to Terms */}
       {view === "thankyou" && (
-        <div className="relative z-10 flex flex-1 flex-col items-center justify-center gap-5 px-6 text-center">
-          <div className="flex items-center gap-5">
-            <GenieCompanion size="lg" />
-            <div className="flex h-14 w-14 items-center justify-center rounded-full border border-amber-300/50 bg-[#141A5C]/90 shadow-[0_0_25px_rgba(34,211,238,0.45)]">
-              <Heart className="h-7 w-7 text-cyan-200" />
-            </div>
-            <MagicLampCompanion size="lg" />
-          </div>
+        <div className="relative z-10 flex flex-1 flex-col items-center justify-center gap-4 px-6 text-center">
+          <FloatingGenieHero size="lg" />
           <h2 className="fairy-shimmer-text text-3xl font-bold sm:text-4xl">
             Dhanyavaad! Thank you for visiting VirtuMa
           </h2>
