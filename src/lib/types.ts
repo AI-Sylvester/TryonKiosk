@@ -93,3 +93,13 @@ export interface KioskSettings {
   autoCaptureCountdownSec: number;
   mirrorCamera: boolean;
 }
+
+export type ThemeStyle = "genie" | "normal";
+export type ColorMode = "dark" | "light";
+export type DeviceMode = "kiosk" | "mobile";
+
+export interface AppUiSettings {
+  themeStyle: ThemeStyle;
+  colorMode: ColorMode;
+  deviceMode: DeviceMode;
+}

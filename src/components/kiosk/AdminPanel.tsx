@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -9,15 +9,21 @@ import {
   EyeOff,
   Loader2,
   Lock,
+  Monitor,
+  Moon,
   Palette,
   Plus,
+  ShoppingBag,
+  Smartphone,
   Sparkles,
+  Sun,
   Trash2,
   Upload,
+  Wand2,
   X,
 } from "lucide-react";
-import { formatPrice } from "@/lib/catalog";
-import type { Garment } from "@/lib/types";
+import { DEFAULT_UI_SETTINGS, formatPrice } from "@/lib/catalog";
+import type { AppUiSettings, Garment } from "@/lib/types";
 import { FairytaleBackdrop } from "./FairytaleBackdrop";
 
 interface ColorDraft {
@@ -49,6 +55,9 @@ export function AdminPanel() {
   const [loadingList, setLoadingList] = useState<boolean>(false);
   const [statusMsg, setStatusMsg] = useState<string>("");
   const [errorMsg, setErrorMsg] = useState<string>("");
+  const [uiSettings, setUiSettings] = useState<AppUiSettings>(DEFAULT_UI_SETTINGS);
+  const [savingSetting, setSavingSetting] = useState<boolean>(false);
+  const [settingMsg, setSettingMsg] = useState<string>("");
 
   // Add Product Form State
   const [name, setName] = useState<string>("");
@@ -67,6 +76,22 @@ export function AdminPanel() {
   const [active, setActive] = useState<boolean>(true);
   const [submitting, setSubmitting] = useState<boolean>(false);
 
+  const loadSettings = useCallback(async () => {
+    try {
+      const res = await fetch("/api/settings", { cache: "no-store" });
+      const data = (await res.json()) as { settings?: AppUiSettings };
+      if (data.settings) {
+        setUiSettings(data.settings);
+      }
+    } catch {
+      // Keep default settings
+    }
+  }, []);
+
+  useEffect(() => {
+    loadSettings();
+  }, [loadSettings]);
+
   const loadProducts = useCallback(async () => {
     setLoadingList(true);
     try {
@@ -81,6 +106,43 @@ export function AdminPanel() {
       setLoadingList(false);
     }
   }, []);
+
+  const handleUpdateSetting = async (patch: Partial<AppUiSettings>) => {
+    const optimistic = { ...uiSettings, ...patch };
+    setUiSettings(optimistic);
+    setSavingSetting(true);
+    setSettingMsg("");
+    setErrorMsg("");
+
+    try {
+      const res = await fetch("/api/settings", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-admin-pin": pin,
+        },
+        body: JSON.stringify(patch),
+      });
+      const data = (await res.json()) as {
+        settings?: AppUiSettings;
+        error?: string;
+      };
+      if (!res.ok) {
+        throw new Error(data.error || "Failed to update setting");
+      }
+      if (data.settings) {
+        setUiSettings(data.settings);
+      }
+      setSettingMsg("Saved and applied live to Kiosk & Mobile.");
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error ? err.message : "Could not save theme/mode setting"
+      );
+      await loadSettings();
+    } finally {
+      setSavingSetting(false);
+    }
+  };
 
   const handleUnlock = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -98,7 +160,7 @@ export function AdminPanel() {
       }
       setPin(pinInput);
       setUnlocked(true);
-      await loadProducts();
+      await Promise.all([loadProducts(), loadSettings()]);
     } catch {
       setAuthError("Could not verify PIN");
     } finally {

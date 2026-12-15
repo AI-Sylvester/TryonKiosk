@@ -1,4 +1,10 @@
-import type { Garment, KioskSettings, SampleModel } from "./types";
+import type { AppUiSettings, Garment, KioskSettings, SampleModel } from "./types";
+
+export const DEFAULT_UI_SETTINGS: AppUiSettings = {
+  themeStyle: "genie",
+  colorMode: "dark",
+  deviceMode: "kiosk",
+};
 
 export function formatPrice(price: number, currency = "INR"): string {
   if (currency.toUpperCase() === "INR") {

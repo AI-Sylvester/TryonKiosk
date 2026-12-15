@@ -42,7 +42,7 @@ export function TermsPopup({
 
           {/* Concise 2-Line App Heading */}
           <h1 className="fairy-shimmer-text mt-3 text-2xl font-bold tracking-tight sm:text-3xl">
-            Welcome to SS Geeenie
+            SS Geeenie
           </h1>
           <p className="mt-1 text-sm leading-relaxed text-indigo-100/80">
             Genie AI style mirror — pick your wish, swap colors, and save via
