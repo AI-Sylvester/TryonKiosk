@@ -28,10 +28,11 @@ export function ProductSelector({
 
   return (
     <div className="relative z-10 mx-auto flex w-full max-w-5xl flex-1 flex-col gap-5 px-4 pt-16 pb-8 sm:px-8 sm:pt-18">
-      {/* Floating Genie + Header */}
+      {/* Floating Genie (pointing pose) + Header */}
       <div className="flex flex-col items-center gap-2 sm:flex-row sm:justify-center sm:gap-5">
         <FloatingGenieSprite
-          size="sm"
+          size="md"
+          pose="point"
           speech={hasCapturedPhoto ? "Wish again!" : "What is your wish?"}
         />
 

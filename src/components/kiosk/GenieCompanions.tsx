@@ -42,16 +42,21 @@ export function FloatingGenieHero({
 export function FloatingGenieSprite({
   speech,
   size = "md",
+  pose = "welcome",
 }: {
   speech?: string;
   size?: "sm" | "md" | "lg";
+  pose?: "welcome" | "point";
 }) {
   const dims =
     size === "lg"
-      ? "h-36 w-28 sm:h-44 sm:w-32"
+      ? "h-40 w-32 sm:h-48 sm:w-36"
       : size === "sm"
-      ? "h-20 w-16 sm:h-24 sm:w-20"
-      : "h-28 w-22 sm:h-32 sm:w-24";
+      ? "h-24 w-20 sm:h-28 sm:w-22"
+      : "h-32 w-24 sm:h-36 sm:w-28";
+
+  const src =
+    pose === "point" ? "/theme/genie-point.png" : "/theme/genie-hover.png";
 
   return (
     <div className="fairy-float relative inline-flex flex-col items-center select-none">
@@ -59,8 +64,8 @@ export function FloatingGenieSprite({
         className={`relative ${dims} drop-shadow-[0_12px_26px_rgba(34,211,238,0.45)]`}
       >
         <Image
-          src="/theme/genie-hover.png"
-          alt="Floating Magic Genie"
+          src={src}
+          alt="Floating Magic Genie mascot"
           fill
           unoptimized
           sizes="160px"
