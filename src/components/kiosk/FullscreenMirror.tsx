@@ -3,17 +3,17 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import {
+  ArrowLeft,
   Camera,
-  Check,
+  CheckCircle2,
   Download,
   ExternalLink,
+  Heart,
   Loader2,
-  QrCode,
   RefreshCw,
-  ShieldCheck,
+  Shirt,
   SlidersHorizontal,
   Upload,
-  X,
 } from "lucide-react";
 import { formatPrice } from "@/lib/catalog";
 import { evaluatePoseLandmarks } from "@/lib/pose-evaluator";
@@ -25,41 +25,41 @@ import type {
 } from "@/lib/types";
 
 interface FullscreenMirrorProps {
-  catalog: Garment[];
+  selectedGarment: Garment;
   mirrorCamera: boolean;
   autoCaptureHoldMs: number;
   autoCaptureCountdownSec: number;
   capturedPhotoSrc: string;
   activeResult: TryOnResultItem | null;
   isGenerating: boolean;
-  generatingGarment: Garment | null;
-  onPhotoReady: (photoSrc: string, pendingGarment?: Garment | null) => void;
-  onTryGarment: (garment: Garment) => void;
-  onRetake: () => void;
+  onPhotoCaptured: (photoSrc: string) => void;
+  onChangeProduct: () => void;
+  onRetakePhoto: () => void;
+  onFinishSession: () => void;
 }
 
 const INITIAL_POSE: PoseStatus = {
   personDetected: false,
   ready: false,
   severity: "idle",
-  feedback: "Stand in frame",
+  feedback: "Stand comfortably inside the outline",
   confidence: 0,
   centeredScore: 0,
   framingScore: 0,
 };
 
 export function FullscreenMirror({
-  catalog,
+  selectedGarment,
   mirrorCamera,
   autoCaptureHoldMs,
   autoCaptureCountdownSec,
   capturedPhotoSrc,
   activeResult,
   isGenerating,
-  generatingGarment,
-  onPhotoReady,
-  onTryGarment,
-  onRetake,
+  onPhotoCaptured,
+  onChangeProduct,
+  onRetakePhoto,
+  onFinishSession,
 }: FullscreenMirrorProps) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -76,26 +76,34 @@ export function FullscreenMirror({
   const [poseStatus, setPoseStatus] = useState<PoseStatus>(INITIAL_POSE);
   const [countdown, setCountdown] = useState<number | null>(null);
 
-  const [pendingGarment, setPendingGarment] = useState<Garment | null>(null);
-  const [termsAccepted, setTermsAccepted] = useState<boolean>(false);
-  const [termsModalOpen, setTermsModalOpen] = useState<boolean>(false);
   const [compareSlider, setCompareSlider] = useState<boolean>(false);
   const [sliderPercent, setSliderPercent] = useState<number>(75);
-  const [qrModalOpen, setQrModalOpen] = useState<boolean>(false);
+
+  // Live processing elapsed timer & smooth progress bar
+  const [elapsedMs, setElapsedMs] = useState<number>(0);
+  const generatingStartRef = useRef<number>(0);
 
   const readySinceRef = useRef<number | null>(null);
   const countdownTimerRef = useRef<number | null>(null);
   const countdownActiveRef = useRef<boolean>(false);
-  const pendingGarmentRef = useRef<Garment | null>(null);
-  const termsAcceptedRef = useRef<boolean>(false);
 
   useEffect(() => {
-    pendingGarmentRef.current = pendingGarment;
-  }, [pendingGarment]);
+    if (!isGenerating) {
+      return;
+    }
+    generatingStartRef.current = Date.now();
+    const tick = window.setInterval(() => {
+      setElapsedMs(Date.now() - generatingStartRef.current);
+    }, 100);
+    return () => {
+      window.clearInterval(tick);
+      setElapsedMs(0);
+    };
+  }, [isGenerating]);
 
-  useEffect(() => {
-    termsAcceptedRef.current = termsAccepted;
-  }, [termsAccepted]);
+  const progressPercent = isGenerating
+    ? Math.min(94, Math.round(12 + 82 * (1 - Math.exp(-elapsedMs / 4200))))
+    : 100;
 
   const stopStream = useCallback(() => {
     if (streamRef.current) {
@@ -117,11 +125,10 @@ export function FullscreenMirror({
     (src: string) => {
       stopStream();
       clearCountdown();
-      const queued = pendingGarmentRef.current;
-      setPendingGarment(null);
-      onPhotoReady(src, queued);
+      setCompareSlider(false);
+      onPhotoCaptured(src);
     },
-    [clearCountdown, onPhotoReady, stopStream]
+    [clearCountdown, onPhotoCaptured, stopStream]
   );
 
   const captureFrame = useCallback(() => {
@@ -233,7 +240,10 @@ export function FullscreenMirror({
 
         if (!cancelled) {
           setCameraState("ready");
-          setPoseStatus({ ...INITIAL_POSE, feedback: "Stand in frame" });
+          setPoseStatus({
+            ...INITIAL_POSE,
+            feedback: "Stand comfortably inside the outline",
+          });
         }
       } catch (err) {
         if (cancelled) return;
@@ -307,21 +317,17 @@ export function FullscreenMirror({
               const status = evaluatePoseLandmarks(res.landmarks?.[0] ?? null);
               setPoseStatus(status);
 
-              if (
-                status.ready &&
-                termsAcceptedRef.current &&
-                !countdownActiveRef.current
-              ) {
+              if (status.ready && !countdownActiveRef.current) {
                 if (readySinceRef.current === null) {
                   readySinceRef.current = now;
                 } else if (now - readySinceRef.current >= autoCaptureHoldMs) {
                   startCountdown();
                 }
-              } else if (!status.ready || !termsAcceptedRef.current) {
+              } else if (!status.ready) {
                 readySinceRef.current = null;
               }
             } catch {
-              // Ignore frame glitch
+              // Ignore single-frame detection glitch
             }
           }
           rafId = window.requestAnimationFrame(tick);
@@ -334,7 +340,7 @@ export function FullscreenMirror({
             personDetected: true,
             ready: true,
             severity: "idle",
-            feedback: "Tap Snap",
+            feedback: "Smile and tap Snap Photo when ready",
             confidence: 1,
             centeredScore: 1,
             framingScore: 1,
@@ -365,30 +371,6 @@ export function FullscreenMirror({
     e.target.value = "";
   };
 
-  const handleGarmentTap = (garment: Garment) => {
-    if (isGenerating) return;
-    if (stageMode === "camera") {
-      setPendingGarment(garment);
-      return;
-    }
-    setCompareSlider(false);
-    onTryGarment(garment);
-  };
-
-  const handleRetakeClick = () => {
-    setCompareSlider(false);
-    setQrModalOpen(false);
-    setPendingGarment(null);
-    setTermsAccepted(false);
-    onRetake();
-  };
-
-  const activeGarmentId =
-    generatingGarment?.id ??
-    activeResult?.garment.id ??
-    pendingGarment?.id ??
-    null;
-
   return (
     <div className="relative h-dvh w-full overflow-hidden bg-zinc-950 select-none">
       <canvas ref={canvasRef} className="hidden" />
@@ -400,7 +382,7 @@ export function FullscreenMirror({
         className="hidden"
       />
 
-      {/* FULL-SCREEN MIRROR / TRY-ON CANVAS */}
+      {/* FULL-SCREEN MIRROR / TRY-ON STAGE */}
       <div className="absolute inset-0">
         {stageMode === "camera" && (
           <div className="relative flex h-full w-full items-center justify-center bg-zinc-950">
@@ -414,21 +396,28 @@ export function FullscreenMirror({
                 }`}
               />
             ) : (
-              <div className="flex flex-col items-center gap-4 px-6 pb-64 text-center sm:pb-72">
-                <div className="flex h-16 w-16 items-center justify-center rounded-full border border-white/15 bg-white/5">
+              <div className="flex flex-col items-center gap-4 px-6 pb-56 text-center">
+                <div className="flex h-16 w-16 items-center justify-center rounded-full border border-amber-300/30 bg-amber-400/10">
                   <Camera className="h-7 w-7 text-amber-300" />
                 </div>
-                <div className="text-base font-medium text-zinc-200">
-                  {cameraState === "denied"
-                    ? "Allow camera for mirror"
-                    : "Connect camera or upload photo"}
+                <div>
+                  <div className="text-base font-semibold text-white">
+                    {cameraState === "denied"
+                      ? "Please allow camera access for your mirror"
+                      : "Ready when you are — upload your photo"}
+                  </div>
+                  <p className="mt-1 text-xs text-zinc-400">
+                    Trying on:{" "}
+                    <span className="font-semibold text-amber-200">
+                      {selectedGarment.name}
+                    </span>
+                  </p>
                 </div>
                 <div className="flex items-center gap-3">
                   <button
                     type="button"
-                    disabled={!termsAccepted}
                     onClick={() => fileInputRef.current?.click()}
-                    className="inline-flex min-h-12 items-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-semibold text-zinc-950 shadow-lg transition hover:bg-amber-100 disabled:cursor-not-allowed disabled:opacity-40"
+                    className="inline-flex min-h-12 items-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-semibold text-zinc-950 shadow-lg transition hover:bg-amber-100"
                   >
                     <Upload className="h-4 w-4" />
                     <span>Upload Photo</span>
@@ -442,15 +431,10 @@ export function FullscreenMirror({
                     <RefreshCw className="h-4 w-4" />
                   </button>
                 </div>
-                {!termsAccepted && (
-                  <p className="text-xs text-amber-200/90">
-                    Accept Terms &amp; Conditions below to take or upload a photo
-                  </p>
-                )}
               </div>
             )}
 
-            {/* Minimal Silhouette Framing Overlay */}
+            {/* Silhouette Outline Guide */}
             {(cameraState === "ready" || cameraState === "starting") && (
               <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center pb-36">
                 <svg
@@ -480,29 +464,30 @@ export function FullscreenMirror({
               </div>
             )}
 
-            {/* Single Minimal Pose Pill */}
+            {/* Warm Guiding Pose Pill */}
             {(cameraState === "ready" || cameraState === "starting") && (
-              <div className="pointer-events-none absolute top-14 left-1/2 -translate-x-1/2">
+              <div className="pointer-events-none absolute top-16 left-1/2 -translate-x-1/2">
                 <span
                   className={`inline-flex items-center rounded-full px-4 py-1.5 text-xs font-semibold backdrop-blur-md ${
                     poseStatus.severity === "good"
                       ? "bg-emerald-500/30 text-emerald-100 ring-1 ring-emerald-400/50"
-                      : "bg-zinc-950/65 text-zinc-100 ring-1 ring-white/15"
+                      : "bg-zinc-950/70 text-zinc-100 ring-1 ring-white/15"
                   }`}
                 >
-                  {pendingGarment
-                    ? `${pendingGarment.name} • ${poseStatus.feedback}`
-                    : poseStatus.feedback}
+                  {poseStatus.feedback}
                 </span>
               </div>
             )}
 
             {/* 3-2-1 Countdown */}
             {countdown !== null && (
-              <div className="absolute inset-0 flex items-center justify-center bg-zinc-950/35 pb-28 backdrop-blur-[1px]">
-                <div className="flex h-28 w-28 items-center justify-center rounded-full border-4 border-white bg-zinc-950/80 text-5xl font-bold text-white shadow-2xl">
+              <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-zinc-950/35 pb-28 backdrop-blur-[1px]">
+                <div className="flex h-28 w-28 items-center justify-center rounded-full border-4 border-white bg-zinc-950/85 text-5xl font-bold text-white shadow-2xl">
                   {countdown}
                 </div>
+                <span className="rounded-full bg-zinc-950/75 px-4 py-1 text-xs font-semibold text-amber-200">
+                  Looking great — hold steady!
+                </span>
               </div>
             )}
           </div>
@@ -556,271 +541,240 @@ export function FullscreenMirror({
               </>
             )}
 
-            {/* Minimal Prompt if portrait taken with no product tapped yet */}
-            {!activeResult && !isGenerating && (
-              <div className="pointer-events-none absolute top-16 left-1/2 -translate-x-1/2 rounded-full bg-zinc-950/75 px-4 py-1.5 text-xs font-semibold text-white ring-1 ring-white/15 backdrop-blur-md">
-                Tap any outfit below
-              </div>
-            )}
-
-            {/* Live AI Scan Overlay */}
+            {/* Scan Animation while Generating */}
             {isGenerating && (
               <div className="absolute inset-0 bg-zinc-950/45 backdrop-blur-[1px]">
-                <div className="kiosk-scan-line absolute inset-x-0 h-1 bg-gradient-to-r from-transparent via-emerald-300 to-transparent shadow-[0_0_24px_rgba(52,211,153,0.9)]" />
-                <div className="absolute top-16 left-1/2 inline-flex -translate-x-1/2 items-center gap-2 rounded-full bg-zinc-950/85 px-4 py-2 text-xs font-semibold text-emerald-200 ring-1 ring-emerald-400/40">
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  <span>Trying {generatingGarment?.name}…</span>
-                </div>
+                <div className="kiosk-scan-line absolute inset-x-0 h-1 bg-gradient-to-r from-transparent via-amber-300 to-transparent shadow-[0_0_24px_rgba(251,191,36,0.9)]" />
               </div>
             )}
           </div>
         )}
       </div>
 
-      {/* BOTTOM FLOATING GLASS DOCK: PRODUCT STRIP + MINIMAL BUTTONS */}
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-zinc-950 via-zinc-950/85 to-transparent px-3 pt-10 pb-4 sm:px-6 sm:pb-6">
-        <div className="pointer-events-auto mx-auto flex w-full max-w-2xl flex-col gap-3">
-          {/* Horizontal Touch Product Strip */}
-          <div className="flex gap-2.5 overflow-x-auto pb-1">
-            {catalog.map((garment) => {
-              const isSelected = activeGarmentId === garment.id;
-              return (
-                <button
-                  key={garment.id}
-                  type="button"
-                  disabled={isGenerating}
-                  onClick={() => handleGarmentTap(garment)}
-                  className={`group relative flex w-24 shrink-0 flex-col overflow-hidden rounded-2xl border transition active:scale-[0.97] disabled:opacity-60 sm:w-28 ${
-                    isSelected
-                      ? "border-white bg-zinc-800 ring-2 ring-amber-300/75"
-                      : "border-white/20 bg-zinc-900/90 hover:border-white/50"
-                  }`}
-                >
-                  <div className="relative aspect-[3/4] w-full bg-stone-100">
+      {/* BOTTOM FLOATING GLASS DOCK */}
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-zinc-950 via-zinc-950/92 to-transparent px-3 pt-12 pb-4 sm:px-6 sm:pb-6">
+        <div className="pointer-events-auto mx-auto flex w-full max-w-xl flex-col gap-3">
+          {/* 1. CAMERA CAPTURE BAR */}
+          {stageMode === "camera" && (
+            <>
+              <div className="flex items-center justify-between gap-3 rounded-2xl border border-white/15 bg-zinc-900/90 px-3.5 py-2.5 backdrop-blur-md">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="relative h-12 w-9 shrink-0 overflow-hidden rounded-lg bg-stone-100">
                     <Image
-                      src={garment.imageUrl}
-                      alt={garment.name}
+                      src={selectedGarment.imageUrl}
+                      alt={selectedGarment.name}
                       fill
-                      unoptimized={garment.imageUrl.startsWith("/api/")}
-                      sizes="112px"
-                      className="object-contain p-1.5"
+                      unoptimized={selectedGarment.imageUrl.startsWith("/api/")}
+                      sizes="36px"
+                      className="object-contain p-0.5"
                     />
-                    {isSelected && (
-                      <span className="absolute top-1.5 right-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-emerald-400 text-zinc-950 shadow">
-                        <Check className="h-3 w-3" />
-                      </span>
-                    )}
                   </div>
-                  <div className="px-2 py-1.5 text-left">
-                    <div className="truncate text-[11px] font-semibold text-white">
-                      {garment.name}
+                  <div className="min-w-0">
+                    <div className="truncate text-xs font-semibold text-white">
+                      {selectedGarment.name}
                     </div>
                     <div className="text-[11px] font-medium text-amber-200">
-                      {formatPrice(garment.price, garment.currency)}
+                      {formatPrice(selectedGarment.price, selectedGarment.currency)}
                     </div>
                   </div>
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Terms & Conditions Consent Gate (Mirror Mode only) */}
-          {stageMode === "camera" && (
-            <div className="flex items-center justify-between gap-2 rounded-2xl border border-amber-300/25 bg-zinc-900/90 px-3.5 py-2.5 backdrop-blur-md">
-              <label className="flex cursor-pointer items-center gap-2.5 text-xs text-zinc-100">
-                <input
-                  type="checkbox"
-                  checked={termsAccepted}
-                  onChange={(e) => setTermsAccepted(e.target.checked)}
-                  className="h-5 w-5 shrink-0 cursor-pointer rounded accent-amber-300"
-                />
-                <span>
-                  I accept{" "}
-                  <span className="font-semibold text-amber-200">
-                    Terms &amp; Conditions
-                  </span>{" "}
-                  to capture photo
-                </span>
-              </label>
-              <button
-                type="button"
-                onClick={() => setTermsModalOpen(true)}
-                className="shrink-0 text-xs font-semibold text-amber-200 underline underline-offset-2 hover:text-amber-100"
-              >
-                Terms
-              </button>
-            </div>
-          )}
-
-          {/* Minimal Action Row (2 buttons in Mirror mode, max 3 in Result mode) */}
-          <div className="flex items-center justify-center gap-2.5">
-            {stageMode === "camera" ? (
-              <>
+                </div>
                 <button
                   type="button"
-                  disabled={!termsAccepted || cameraState !== "ready"}
+                  onClick={onChangeProduct}
+                  className="inline-flex shrink-0 items-center gap-1 rounded-full border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-medium text-zinc-200 hover:bg-white/15"
+                >
+                  <ArrowLeft className="h-3.5 w-3.5" />
+                  <span>Change</span>
+                </button>
+              </div>
+
+              <div className="flex items-center justify-center gap-2.5">
+                <button
+                  type="button"
+                  disabled={cameraState !== "ready"}
                   onClick={() => startCountdown(3)}
-                  className="inline-flex min-h-13 flex-1 max-w-xs items-center justify-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-semibold text-zinc-950 shadow-xl transition hover:bg-amber-100 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40"
+                  className="inline-flex min-h-13 flex-1 items-center justify-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-semibold text-zinc-950 shadow-xl transition hover:bg-amber-100 active:scale-[0.98] disabled:opacity-40"
                 >
                   <Camera className="h-4 w-4" />
                   <span>Snap Photo</span>
                 </button>
                 <button
                   type="button"
-                  disabled={!termsAccepted}
                   onClick={() => fileInputRef.current?.click()}
                   aria-label="Upload photo"
-                  className="inline-flex min-h-13 items-center justify-center gap-1.5 rounded-full border border-white/25 bg-zinc-900/90 px-5 py-3 text-xs font-semibold text-white backdrop-blur-md transition hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-40"
+                  className="inline-flex min-h-13 items-center justify-center gap-1.5 rounded-full border border-white/25 bg-zinc-900/90 px-5 py-3 text-xs font-semibold text-white backdrop-blur-md transition hover:bg-zinc-800"
                 >
                   <Upload className="h-4 w-4" />
                   <span>Upload</span>
                 </button>
-              </>
-            ) : (
-              <>
-                <button
-                  type="button"
-                  onClick={handleRetakeClick}
-                  className="inline-flex min-h-12 items-center justify-center gap-1.5 rounded-full border border-white/25 bg-zinc-900/90 px-5 py-2.5 text-xs font-semibold text-white backdrop-blur-md transition hover:bg-zinc-800"
-                >
-                  <Camera className="h-4 w-4" />
-                  <span>New Photo</span>
-                </button>
-
-                {activeResult && !isGenerating && (
-                  <>
-                    <button
-                      type="button"
-                      onClick={() => setCompareSlider((v) => !v)}
-                      className={`inline-flex min-h-12 items-center justify-center gap-1.5 rounded-full px-5 py-2.5 text-xs font-semibold backdrop-blur-md transition ${
-                        compareSlider
-                          ? "bg-amber-200 text-zinc-950"
-                          : "border border-white/25 bg-zinc-900/90 text-white hover:bg-zinc-800"
-                      }`}
-                    >
-                      <SlidersHorizontal className="h-4 w-4" />
-                      <span>Compare</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => setQrModalOpen(true)}
-                      className="inline-flex min-h-12 items-center justify-center gap-1.5 rounded-full bg-white px-6 py-2.5 text-xs font-semibold text-zinc-950 shadow-lg transition hover:bg-amber-100"
-                    >
-                      <QrCode className="h-4 w-4" />
-                      <span>Save QR</span>
-                    </button>
-                  </>
-                )}
-              </>
-            )}
-          </div>
-        </div>
-      </div>
-
-      {/* TERMS & CONDITIONS MODAL */}
-      {termsModalOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Terms and Conditions"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/80 p-4 backdrop-blur-md"
-        >
-          <div className="w-full max-w-sm rounded-3xl border border-amber-300/20 bg-zinc-900 p-5 shadow-2xl">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2 text-sm font-semibold text-white">
-                <ShieldCheck className="h-4 w-4 text-emerald-400" />
-                <span>Terms &amp; Privacy</span>
               </div>
-              <button
-                type="button"
-                aria-label="Close terms"
-                onClick={() => setTermsModalOpen(false)}
-                className="rounded-full p-1.5 text-zinc-400 hover:bg-white/10 hover:text-white"
+            </>
+          )}
+
+          {/* 2. PROCESSING PROGRESS BAR WITH ELAPSED TIME BELOW */}
+          {stageMode === "portrait" && isGenerating && (
+            <div className="rounded-3xl border border-amber-300/25 bg-zinc-900/95 p-4 shadow-2xl backdrop-blur-xl">
+              <div className="flex items-center justify-between gap-2 text-xs">
+                <div className="flex items-center gap-2 font-semibold text-white">
+                  <Loader2 className="h-4 w-4 animate-spin text-amber-300" />
+                  <span>Crafting your look with {selectedGarment.name}…</span>
+                </div>
+                <span className="shrink-0 font-mono font-semibold text-amber-200">
+                  {(elapsedMs / 1000).toFixed(1)}s
+                </span>
+              </div>
+
+              <div
+                role="progressbar"
+                aria-label="Try-on processing progress"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={progressPercent}
+                className="mt-3 h-2.5 w-full overflow-hidden rounded-full bg-zinc-800"
               >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-
-            <ul className="mt-4 space-y-2.5 text-xs leading-relaxed text-zinc-300">
-              <li>• Your photo is used only to render your virtual try-on look.</li>
-              <li>• Captured photos and QR links auto-delete within 15 minutes.</li>
-              <li>• Tap Reset anytime to wipe your session immediately.</li>
-            </ul>
-
-            <button
-              type="button"
-              onClick={() => {
-                setTermsAccepted(true);
-                setTermsModalOpen(false);
-              }}
-              className="mt-5 inline-flex min-h-11 w-full items-center justify-center rounded-2xl bg-white px-4 py-2.5 text-xs font-semibold text-zinc-950 transition hover:bg-amber-100"
-            >
-              Accept &amp; Continue
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* COMPACT QR SHARE MODAL */}
-      {qrModalOpen && activeResult && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Save look to phone"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/80 p-4 backdrop-blur-md"
-        >
-          <div className="w-full max-w-xs rounded-3xl border border-white/15 bg-zinc-900 p-5 shadow-2xl">
-            <div className="flex items-center justify-between">
-              <span className="text-sm font-semibold text-white">
-                Scan to Save
-              </span>
-              <button
-                type="button"
-                aria-label="Close"
-                onClick={() => setQrModalOpen(false)}
-                className="rounded-full p-1.5 text-zinc-400 hover:bg-white/10 hover:text-white"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-
-            <div className="mt-4 flex flex-col items-center gap-3.5">
-              <div className="overflow-hidden rounded-2xl bg-white p-2.5">
-                <img
-                  src={activeResult.qrDataUrl}
-                  alt="Scan QR to save photo"
-                  className="h-44 w-44"
+                <div
+                  className="h-full rounded-full bg-gradient-to-r from-amber-300 via-amber-200 to-emerald-300 transition-all duration-150"
+                  style={{ width: `${progressPercent}%` }}
                 />
               </div>
 
-              <div className="text-center text-xs font-medium text-zinc-300">
-                {activeResult.garment.name}
-              </div>
-
-              <div className="flex w-full gap-2">
-                <a
-                  href={`${activeResult.resultImageUrl}?download=1`}
-                  download={`tryon-${activeResult.id}.png`}
-                  className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl bg-white px-3 py-2 text-xs font-semibold text-zinc-950 hover:bg-amber-100"
-                >
-                  <Download className="h-4 w-4" />
-                  <span>Download</span>
-                </a>
-                <a
-                  href={activeResult.sharePageUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl border border-white/15 px-3 py-2 text-xs font-semibold text-white hover:bg-white/10"
-                >
-                  <ExternalLink className="h-4 w-4" />
-                  <span>Open</span>
-                </a>
+              <div className="mt-2 flex items-center justify-between text-[11px] text-zinc-400">
+                <span>Tailoring fabric, drape &amp; lighting just for you</span>
+                <span>{progressPercent}%</span>
               </div>
             </div>
-          </div>
+          )}
+
+          {/* 3. FINAL RESULT + QR CODE + WARM THANK YOU AT THE END */}
+          {stageMode === "portrait" && !isGenerating && activeResult && (
+            <div className="rounded-3xl border border-white/15 bg-zinc-900/95 p-4 shadow-2xl backdrop-blur-xl">
+              {/* Thank You Greeting + Processing Time */}
+              <div className="flex items-center justify-between gap-2 border-b border-white/10 pb-3">
+                <div className="flex items-center gap-2">
+                  <Heart className="h-4 w-4 shrink-0 text-amber-300" />
+                  <span className="text-xs font-semibold text-white sm:text-sm">
+                    Thank you for trying VirtuMa! You look wonderful.
+                  </span>
+                </div>
+                <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-200">
+                  <CheckCircle2 className="h-3 w-3" />
+                  <span>{(activeResult.elapsedMs / 1000).toFixed(1)}s</span>
+                </span>
+              </div>
+
+              {/* QR Code Shown Immediately at the End */}
+              <div className="mt-3 flex items-center gap-3.5">
+                <div className="shrink-0 overflow-hidden rounded-2xl bg-white p-1.5 shadow">
+                  <img
+                    src={activeResult.qrDataUrl}
+                    alt="Scan QR code to save your look"
+                    className="h-24 w-24 sm:h-28 sm:w-28"
+                  />
+                </div>
+
+                <div className="min-w-0 flex-1">
+                  <div className="text-xs font-semibold text-white sm:text-sm">
+                    Scan QR to Save to Your Phone
+                  </div>
+                  <p className="mt-0.5 text-[11px] text-zinc-400">
+                    {activeResult.garment.name} •{" "}
+                    {formatPrice(
+                      activeResult.garment.price,
+                      activeResult.garment.currency
+                    )}
+                  </p>
+                  <p className="mt-0.5 text-[11px] text-emerald-300/90">
+                    Private link auto-deletes in 15 min
+                  </p>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    <a
+                      href={`${activeResult.resultImageUrl}?download=1`}
+                      download={`virtuma-${activeResult.id}.png`}
+                      className="inline-flex items-center gap-1 rounded-full bg-white/10 px-3 py-1 text-[11px] font-semibold text-white hover:bg-white/20"
+                    >
+                      <Download className="h-3 w-3" />
+                      <span>Download</span>
+                    </a>
+                    <a
+                      href={activeResult.sharePageUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1 rounded-full border border-white/15 px-3 py-1 text-[11px] font-medium text-zinc-200 hover:bg-white/10"
+                    >
+                      <ExternalLink className="h-3 w-3" />
+                      <span>Open Link</span>
+                    </a>
+                  </div>
+                </div>
+              </div>
+
+              {/* Minimal Bottom Actions */}
+              <div className="mt-3.5 grid grid-cols-4 gap-2">
+                <button
+                  type="button"
+                  onClick={onChangeProduct}
+                  className="inline-flex min-h-11 items-center justify-center gap-1 rounded-2xl bg-white px-3 py-2 text-xs font-semibold text-zinc-950 transition hover:bg-amber-100"
+                >
+                  <Shirt className="h-3.5 w-3.5 shrink-0" />
+                  <span className="truncate">Try More</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCompareSlider((v) => !v)}
+                  className={`inline-flex min-h-11 items-center justify-center gap-1 rounded-2xl px-3 py-2 text-xs font-semibold transition ${
+                    compareSlider
+                      ? "bg-amber-200 text-zinc-950"
+                      : "border border-white/20 bg-white/5 text-white hover:bg-white/15"
+                  }`}
+                >
+                  <SlidersHorizontal className="h-3.5 w-3.5 shrink-0" />
+                  <span>Compare</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCompareSlider(false);
+                    onRetakePhoto();
+                  }}
+                  className="inline-flex min-h-11 items-center justify-center gap-1 rounded-2xl border border-white/20 bg-white/5 px-3 py-2 text-xs font-semibold text-white transition hover:bg-white/15"
+                >
+                  <Camera className="h-3.5 w-3.5 shrink-0" />
+                  <span className="truncate">Retake</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={onFinishSession}
+                  className="inline-flex min-h-11 items-center justify-center rounded-2xl border border-emerald-400/35 bg-emerald-500/15 px-3 py-2 text-xs font-semibold text-emerald-100 transition hover:bg-emerald-500/25"
+                >
+                  <span>Done</span>
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* Fallback bar if portrait captured & generation failed */}
+          {stageMode === "portrait" && !isGenerating && !activeResult && (
+            <div className="flex items-center justify-center gap-2.5">
+              <button
+                type="button"
+                onClick={onChangeProduct}
+                className="inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-full bg-white px-5 py-2.5 text-xs font-semibold text-zinc-950"
+              >
+                <Shirt className="h-4 w-4" />
+                <span>Pick Outfit</span>
+              </button>
+              <button
+                type="button"
+                onClick={onRetakePhoto}
+                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-white/25 bg-zinc-900 px-5 py-2.5 text-xs font-semibold text-white"
+              >
+                <Camera className="h-4 w-4" />
+                <span>Retake</span>
+              </button>
+            </div>
+          )}
         </div>
-      )}
+      </div>
     </div>
   );
 }

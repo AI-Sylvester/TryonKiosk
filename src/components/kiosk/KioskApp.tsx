@@ -2,10 +2,14 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { AlertTriangle, Lock, RotateCcw } from "lucide-react";
+import { AlertTriangle, Heart, Lock, RotateCcw, Sparkles } from "lucide-react";
 import { DEFAULT_KIOSK_SETTINGS, GARMENT_CATALOG } from "@/lib/catalog";
 import type { Garment, TryOnResultItem } from "@/lib/types";
 import { FullscreenMirror } from "./FullscreenMirror";
+import { ProductSelector } from "./ProductSelector";
+import { TermsPopup } from "./TermsPopup";
+
+type KioskView = "terms" | "products" | "mirror" | "thankyou";
 
 function makeSessionId(): string {
   if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
@@ -15,13 +19,13 @@ function makeSessionId(): string {
 }
 
 export function KioskApp() {
+  const [view, setView] = useState<KioskView>("terms");
+  const [termsAccepted, setTermsAccepted] = useState<boolean>(false);
+
   const [sessionId, setSessionId] = useState<string>("");
-  const [sessionResetKey, setSessionResetKey] = useState<number>(0);
+  const [selectedGarment, setSelectedGarment] = useState<Garment | null>(null);
   const [capturedPhotoSrc, setCapturedPhotoSrc] = useState<string>("");
   const [isGenerating, setIsGenerating] = useState<boolean>(false);
-  const [generatingGarment, setGeneratingGarment] = useState<Garment | null>(
-    null
-  );
 
   const [activeResult, setActiveResult] = useState<TryOnResultItem | null>(null);
   const [errorMessage, setErrorMessage] = useState<string>("");
@@ -32,7 +36,7 @@ export function KioskApp() {
     fetch("/api/catalog?active=true", { cache: "no-store" })
       .then((r) => r.json())
       .then((data: { items?: Garment[] }) => {
-        if (Array.isArray(data.items)) {
+        if (Array.isArray(data.items) && data.items.length > 0) {
           setCatalog(data.items);
         }
       })
@@ -41,13 +45,14 @@ export function KioskApp() {
 
   const resetSession = useCallback(async () => {
     const closingId = sessionId;
+    setView("terms");
+    setTermsAccepted(false);
+    setSelectedGarment(null);
     setCapturedPhotoSrc("");
     setIsGenerating(false);
-    setGeneratingGarment(null);
     setActiveResult(null);
     setErrorMessage("");
     setSessionId(makeSessionId());
-    setSessionResetKey((k) => k + 1);
 
     if (closingId) {
       fetch(`/api/session/${closingId}`, { method: "DELETE" }).catch(
@@ -56,13 +61,20 @@ export function KioskApp() {
     }
   }, [sessionId]);
 
+  const finishWithThankYou = useCallback(() => {
+    setView("thankyou");
+    window.setTimeout(() => {
+      resetSession();
+    }, 2400);
+  }, [resetSession]);
+
   const touchActivity = useCallback(() => {
     lastActivityRef.current = Date.now();
   }, []);
 
-  // Auto-wipe back to live full-screen mirror after 60s inactivity when a photo is active
+  // Auto-wipe after 60s inactivity once past Terms
   useEffect(() => {
-    if (!capturedPhotoSrc || isGenerating) return;
+    if (view === "terms" || view === "thankyou" || isGenerating) return;
 
     lastActivityRef.current = Date.now();
     const events = ["pointerdown", "keydown", "touchstart", "mousemove"];
@@ -84,7 +96,7 @@ export function KioskApp() {
       events.forEach((evt) => window.removeEventListener(evt, onInteract));
       window.clearInterval(timer);
     };
-  }, [capturedPhotoSrc, isGenerating, resetSession, touchActivity]);
+  }, [isGenerating, resetSession, touchActivity, view]);
 
   const runTryOn = useCallback(
     async (photoSrc: string, garment: Garment) => {
@@ -92,7 +104,6 @@ export function KioskApp() {
       const activeSessionId = sessionId || makeSessionId();
       if (!sessionId) setSessionId(activeSessionId);
 
-      setGeneratingGarment(garment);
       setIsGenerating(true);
       setErrorMessage("");
 
@@ -126,39 +137,52 @@ export function KioskApp() {
         );
       } finally {
         setIsGenerating(false);
-        setGeneratingGarment(null);
       }
     },
     [sessionId]
   );
 
-  const handlePhotoReady = (
-    photoSrc: string,
-    pendingGarment?: Garment | null
-  ) => {
+  const handleProceedFromTerms = () => {
+    if (!termsAccepted) return;
+    if (!sessionId) setSessionId(makeSessionId());
+    setView("products");
+  };
+
+  const handleTryProduct = (garment: Garment) => {
+    setSelectedGarment(garment);
+    setActiveResult(null);
+    setErrorMessage("");
+    setView("mirror");
+    if (capturedPhotoSrc) {
+      runTryOn(capturedPhotoSrc, garment);
+    }
+  };
+
+  const handlePhotoCaptured = (photoSrc: string) => {
     if (!sessionId) setSessionId(makeSessionId());
     setCapturedPhotoSrc(photoSrc);
     setActiveResult(null);
     setErrorMessage("");
-    if (pendingGarment) {
-      runTryOn(photoSrc, pendingGarment);
+    if (selectedGarment) {
+      runTryOn(photoSrc, selectedGarment);
     }
   };
 
   return (
-    <div className="relative h-dvh w-full overflow-hidden bg-zinc-950 text-zinc-100">
+    <div className="relative flex min-h-dvh w-full flex-col overflow-x-hidden bg-zinc-950 text-zinc-100">
       {/* Minimal Floating Top Bar */}
-      <header className="pointer-events-none absolute inset-x-0 top-0 z-30 flex items-center justify-between px-4 py-3 sm:px-6">
-        <span className="rounded-full bg-zinc-950/55 px-3.5 py-1.5 text-xs font-bold tracking-widest text-white backdrop-blur-md">
-          {DEFAULT_KIOSK_SETTINGS.brandName}
+      <header className="pointer-events-none fixed inset-x-0 top-0 z-30 flex items-center justify-between px-4 py-3 sm:px-6">
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-zinc-950/65 px-3.5 py-1.5 text-xs font-bold tracking-widest text-white ring-1 ring-white/10 backdrop-blur-md">
+          <Sparkles className="h-3.5 w-3.5 text-amber-300" />
+          <span>{DEFAULT_KIOSK_SETTINGS.brandName}</span>
         </span>
 
         <div className="pointer-events-auto flex items-center gap-2">
-          {capturedPhotoSrc && (
+          {view !== "terms" && view !== "thankyou" && (
             <button
               type="button"
               onClick={resetSession}
-              className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-zinc-950/65 px-3.5 py-1.5 text-xs font-semibold text-white ring-1 ring-white/20 backdrop-blur-md transition hover:bg-zinc-900"
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-zinc-950/70 px-3.5 py-1.5 text-xs font-semibold text-white ring-1 ring-white/20 backdrop-blur-md transition hover:bg-zinc-900"
             >
               <RotateCcw className="h-3.5 w-3.5" />
               <span>Reset</span>
@@ -169,7 +193,7 @@ export function KioskApp() {
             href="/admin"
             aria-label="Admin"
             title="Admin"
-            className="flex h-9 w-9 items-center justify-center rounded-full bg-zinc-950/45 text-white/45 backdrop-blur-md transition hover:bg-zinc-900 hover:text-white"
+            className="flex h-9 w-9 items-center justify-center rounded-full bg-zinc-950/50 text-white/45 backdrop-blur-md transition hover:bg-zinc-900 hover:text-white"
           >
             <Lock className="h-3.5 w-3.5" />
           </Link>
@@ -178,7 +202,7 @@ export function KioskApp() {
 
       {/* Compact Error Pill */}
       {errorMessage && (
-        <div className="absolute top-16 left-1/2 z-40 flex w-[92%] max-w-md -translate-x-1/2 items-center justify-between gap-2 rounded-full border border-rose-400/40 bg-zinc-950/90 px-4 py-2 text-xs text-rose-100 backdrop-blur-md">
+        <div className="fixed top-16 left-1/2 z-40 flex w-[92%] max-w-md -translate-x-1/2 items-center justify-between gap-2 rounded-full border border-rose-400/40 bg-zinc-950/90 px-4 py-2 text-xs text-rose-100 backdrop-blur-md">
           <div className="flex items-center gap-2 truncate">
             <AlertTriangle className="h-4 w-4 shrink-0 text-rose-300" />
             <span className="truncate">{errorMessage}</span>
@@ -193,21 +217,61 @@ export function KioskApp() {
         </div>
       )}
 
-      {/* Full-Screen Portrait Mirror Stage */}
-      <FullscreenMirror
-        key={sessionResetKey}
-        catalog={catalog}
-        mirrorCamera={DEFAULT_KIOSK_SETTINGS.mirrorCamera}
-        autoCaptureHoldMs={DEFAULT_KIOSK_SETTINGS.autoCaptureHoldMs}
-        autoCaptureCountdownSec={DEFAULT_KIOSK_SETTINGS.autoCaptureCountdownSec}
-        capturedPhotoSrc={capturedPhotoSrc}
-        activeResult={activeResult}
-        isGenerating={isGenerating}
-        generatingGarment={generatingGarment}
-        onPhotoReady={handlePhotoReady}
-        onTryGarment={(garment) => runTryOn(capturedPhotoSrc, garment)}
-        onRetake={resetSession}
-      />
+      {/* Stage 1: Welcome + Terms Popup */}
+      {view === "terms" && (
+        <TermsPopup
+          accepted={termsAccepted}
+          onToggleAccepted={setTermsAccepted}
+          onProceed={handleProceedFromTerms}
+        />
+      )}
+
+      {/* Stage 2: Product Selection with 'Try' button */}
+      {view === "products" && (
+        <ProductSelector
+          catalog={catalog}
+          hasCapturedPhoto={Boolean(capturedPhotoSrc)}
+          onTryProduct={handleTryProduct}
+        />
+      )}
+
+      {/* Stage 3 & 4: Full-Screen Mirror -> Progress Bar -> QR & Thank You */}
+      {view === "mirror" && selectedGarment && (
+        <FullscreenMirror
+          selectedGarment={selectedGarment}
+          mirrorCamera={DEFAULT_KIOSK_SETTINGS.mirrorCamera}
+          autoCaptureHoldMs={DEFAULT_KIOSK_SETTINGS.autoCaptureHoldMs}
+          autoCaptureCountdownSec={
+            DEFAULT_KIOSK_SETTINGS.autoCaptureCountdownSec
+          }
+          capturedPhotoSrc={capturedPhotoSrc}
+          activeResult={activeResult}
+          isGenerating={isGenerating}
+          onPhotoCaptured={handlePhotoCaptured}
+          onChangeProduct={() => setView("products")}
+          onRetakePhoto={() => {
+            setCapturedPhotoSrc("");
+            setActiveResult(null);
+            setErrorMessage("");
+          }}
+          onFinishSession={finishWithThankYou}
+        />
+      )}
+
+      {/* Brief Warm Farewell Screen before returning to Terms */}
+      {view === "thankyou" && (
+        <div className="flex flex-1 flex-col items-center justify-center gap-4 px-6 text-center">
+          <div className="flex h-16 w-16 items-center justify-center rounded-full border border-amber-300/30 bg-amber-400/15">
+            <Heart className="h-8 w-8 text-amber-300" />
+          </div>
+          <h2 className="text-3xl font-semibold text-white">
+            Dhanyavaad! Thank you for visiting VirtuMa
+          </h2>
+          <p className="text-sm text-zinc-400">
+            Your session has been cleared for privacy. Have a wonderful day!
+          </p>
+        </div>
+      )}
     </div>
   );
 }
