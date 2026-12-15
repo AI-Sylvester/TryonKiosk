@@ -1,8 +1,8 @@
 @import "tailwindcss";
 
 :root {
-  --background: #09090b;
-  --foreground: #f4f4f5;
+  --background: #070b22;
+  --foreground: #f4f7ff;
 }
 
 @theme inline {
@@ -23,7 +23,7 @@ body {
 @keyframes kioskScan {
   0% {
     top: 6%;
-    opacity: 0.2;
+    opacity: 0.25;
   }
   20% {
     opacity: 1;
@@ -37,10 +37,86 @@ body {
   }
   100% {
     top: 6%;
-    opacity: 0.2;
+    opacity: 0.25;
+  }
+}
+
+@keyframes fairyFloat {
+  0%,
+  100% {
+    transform: translateY(0px) rotate(-1deg);
+  }
+  50% {
+    transform: translateY(-8px) rotate(1.2deg);
+  }
+}
+
+@keyframes fairyFloatAlt {
+  0%,
+  100% {
+    transform: translateY(-4px) rotate(1deg);
+  }
+  50% {
+    transform: translateY(6px) rotate(-1.2deg);
+  }
+}
+
+@keyframes fairyTwinkle {
+  0%,
+  100% {
+    opacity: 0.25;
+    transform: scale(0.75) rotate(0deg);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.2) rotate(20deg);
+  }
+}
+
+@keyframes fairyShimmer {
+  0% {
+    background-position: -200% center;
+  }
+  100% {
+    background-position: 200% center;
+  }
+}
+
+@keyframes wandGlow {
+  0%,
+  100% {
+    box-shadow: 0 0 18px rgba(125, 211, 252, 0.35), 0 0 36px rgba(253, 230, 138, 0.18);
+  }
+  50% {
+    box-shadow: 0 0 28px rgba(125, 211, 252, 0.65), 0 0 54px rgba(253, 230, 138, 0.35);
   }
 }
 
 .kiosk-scan-line {
   animation: kioskScan 2.2s ease-in-out infinite;
+}
+
+.fairy-float {
+  animation: fairyFloat 4.2s ease-in-out infinite;
+}
+
+.fairy-float-alt {
+  animation: fairyFloatAlt 4.8s ease-in-out infinite;
+}
+
+.fairy-twinkle {
+  animation: fairyTwinkle 3.2s ease-in-out infinite;
+}
+
+.fairy-shimmer-text {
+  background: linear-gradient(90deg, #bae6fd 0%, #fde68a 35%, #fbcfe8 65%, #bae6fd 100%);
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: fairyShimmer 5.5s linear infinite;
+}
+
+.fairy-mirror-glow {
+  animation: wandGlow 3.6s ease-in-out infinite;
 }

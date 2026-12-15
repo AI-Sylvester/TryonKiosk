@@ -6,6 +6,7 @@ import {
   ArrowLeft,
   Camera,
   CheckCircle2,
+  Crown,
   Download,
   ExternalLink,
   Heart,
@@ -13,7 +14,9 @@ import {
   RefreshCw,
   Shirt,
   SlidersHorizontal,
+  Sparkles,
   Upload,
+  Wand2,
 } from "lucide-react";
 import { formatPrice } from "@/lib/catalog";
 import { evaluatePoseLandmarks } from "@/lib/pose-evaluator";
@@ -24,6 +27,8 @@ import type {
   PoseStatus,
   TryOnResultItem,
 } from "@/lib/types";
+import { SparkleStar } from "./FairytaleBackdrop";
+import { PrinceCompanion, PrincessCompanion } from "./RoyalCompanions";
 
 interface FullscreenMirrorProps {
   selectedGarment: Garment;
@@ -381,7 +386,7 @@ export function FullscreenMirror({
   };
 
   return (
-    <div className="relative h-dvh w-full overflow-hidden bg-zinc-950 select-none">
+    <div className="relative h-dvh w-full overflow-hidden bg-[#070B22] select-none">
       <canvas ref={canvasRef} className="hidden" />
       <input
         ref={fileInputRef}
@@ -391,10 +396,22 @@ export function FullscreenMirror({
         className="hidden"
       />
 
+      {/* Enchanted Cinderella Magic Mirror Frame Overlay */}
+      <div className="pointer-events-none fixed inset-2.5 z-10 rounded-3xl border border-sky-200/30 shadow-[inset_0_0_28px_rgba(125,211,252,0.18)] sm:inset-4">
+        <SparkleStar
+          size={12}
+          className="fairy-twinkle absolute -top-1.5 left-6 text-amber-200"
+        />
+        <SparkleStar
+          size={12}
+          className="fairy-twinkle absolute -top-1.5 right-6 text-sky-200"
+        />
+      </div>
+
       {/* FULL-SCREEN MIRROR / TRY-ON STAGE */}
       <div className="absolute inset-0">
         {stageMode === "camera" && (
-          <div className="relative flex h-full w-full items-center justify-center bg-zinc-950">
+          <div className="relative flex h-full w-full items-center justify-center bg-gradient-to-b from-[#070B22] via-[#0E163D] to-[#131136]">
             {cameraState === "ready" || cameraState === "starting" ? (
               <video
                 ref={videoRef}
@@ -406,16 +423,20 @@ export function FullscreenMirror({
               />
             ) : (
               <div className="flex flex-col items-center gap-4 px-6 pb-56 text-center">
-                <div className="flex h-16 w-16 items-center justify-center rounded-full border border-amber-300/30 bg-amber-400/10">
-                  <Camera className="h-7 w-7 text-amber-300" />
+                <div className="flex items-center gap-4">
+                  <PrincessCompanion size="sm" />
+                  <div className="flex h-14 w-14 items-center justify-center rounded-full border border-sky-200/40 bg-[#121D52]/90 shadow-lg">
+                    <Camera className="h-6 w-6 text-sky-200" />
+                  </div>
+                  <PrinceCompanion size="sm" />
                 </div>
                 <div>
-                  <div className="text-base font-semibold text-white">
+                  <div className="fairy-shimmer-text text-lg font-bold">
                     {cameraState === "denied"
-                      ? "Please allow camera access for your mirror"
-                      : "Ready when you are — upload your photo"}
+                      ? "Please allow camera access for your magic mirror"
+                      : "Step into your Royal Mirror — upload a photo"}
                   </div>
-                  <p className="mt-1 text-xs text-zinc-400">
+                  <p className="mt-1 text-xs text-indigo-200/80">
                     Trying on:{" "}
                     <span className="font-semibold text-amber-200">
                       {selectedGarment.name} (
@@ -427,7 +448,7 @@ export function FullscreenMirror({
                   <button
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
-                    className="inline-flex min-h-12 items-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-semibold text-zinc-950 shadow-lg transition hover:bg-amber-100"
+                    className="inline-flex min-h-12 items-center gap-2 rounded-full bg-gradient-to-r from-sky-200 via-indigo-100 to-amber-200 px-6 py-3 text-sm font-bold text-[#090F2E] shadow-lg transition hover:brightness-105"
                   >
                     <Upload className="h-4 w-4" />
                     <span>Upload Photo</span>
@@ -436,7 +457,7 @@ export function FullscreenMirror({
                     type="button"
                     onClick={() => setCameraRetryTick((n) => n + 1)}
                     aria-label="Retry camera"
-                    className="inline-flex min-h-12 items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-3 text-sm text-white hover:bg-white/20"
+                    className="inline-flex min-h-12 items-center gap-2 rounded-full border border-sky-200/25 bg-[#0F1744]/85 px-4 py-3 text-sm text-sky-100 hover:bg-[#172363]"
                   >
                     <RefreshCw className="h-4 w-4" />
                   </button>
@@ -478,25 +499,27 @@ export function FullscreenMirror({
             {(cameraState === "ready" || cameraState === "starting") && (
               <div className="pointer-events-none absolute top-16 left-1/2 -translate-x-1/2">
                 <span
-                  className={`inline-flex items-center rounded-full px-4 py-1.5 text-xs font-semibold backdrop-blur-md ${
+                  className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold backdrop-blur-md ${
                     poseStatus.severity === "good"
-                      ? "bg-emerald-500/30 text-emerald-100 ring-1 ring-emerald-400/50"
-                      : "bg-zinc-950/70 text-zinc-100 ring-1 ring-white/15"
+                      ? "bg-sky-400/30 text-sky-100 ring-1 ring-sky-300/60"
+                      : "bg-[#0C143D]/80 text-sky-100 ring-1 ring-sky-200/25"
                   }`}
                 >
-                  {poseStatus.feedback}
+                  <Sparkles className="h-3.5 w-3.5 text-amber-200" />
+                  <span>{poseStatus.feedback}</span>
                 </span>
               </div>
             )}
 
-            {/* 3-2-1 Countdown */}
+            {/* 3-2-1 Magic Mirror Countdown */}
             {countdown !== null && (
-              <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-zinc-950/35 pb-28 backdrop-blur-[1px]">
-                <div className="flex h-28 w-28 items-center justify-center rounded-full border-4 border-white bg-zinc-950/85 text-5xl font-bold text-white shadow-2xl">
+              <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-[#070B22]/45 pb-28 backdrop-blur-[1px]">
+                <div className="fairy-mirror-glow flex h-28 w-28 items-center justify-center rounded-full border-4 border-sky-200 bg-[#0D153E]/90 text-5xl font-bold text-amber-200 shadow-2xl">
                   {countdown}
                 </div>
-                <span className="rounded-full bg-zinc-950/75 px-4 py-1 text-xs font-semibold text-amber-200">
-                  Looking great — hold steady!
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-200/30 bg-[#0C143D]/85 px-4 py-1 text-xs font-semibold text-sky-100">
+                  <Wand2 className="h-3.5 w-3.5 text-amber-200" />
+                  <span>Bibbidi-Bobbidi-Boo — hold steady!</span>
                 </span>
               </div>
             )}
@@ -551,26 +574,26 @@ export function FullscreenMirror({
               </>
             )}
 
-            {/* Scan Animation while Generating */}
+            {/* Fairy Magic Scan Animation while Generating */}
             {isGenerating && (
-              <div className="absolute inset-0 bg-zinc-950/45 backdrop-blur-[1px]">
-                <div className="kiosk-scan-line absolute inset-x-0 h-1 bg-gradient-to-r from-transparent via-amber-300 to-transparent shadow-[0_0_24px_rgba(251,191,36,0.9)]" />
+              <div className="absolute inset-0 bg-[#070B22]/45 backdrop-blur-[1px]">
+                <div className="kiosk-scan-line absolute inset-x-0 h-1.5 bg-gradient-to-r from-transparent via-sky-300 to-transparent shadow-[0_0_26px_rgba(125,211,252,0.95)]" />
               </div>
             )}
           </div>
         )}
       </div>
 
-      {/* BOTTOM FLOATING GLASS DOCK */}
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-zinc-950 via-zinc-950/92 to-transparent px-3 pt-12 pb-4 sm:px-6 sm:pb-6">
+      {/* BOTTOM FLOATING ROYAL CRYSTAL DOCK */}
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-[#070B22] via-[#070B22]/92 to-transparent px-3 pt-12 pb-4 sm:px-6 sm:pb-6">
         <div className="pointer-events-auto mx-auto flex w-full max-w-xl flex-col gap-3">
           {/* 1. CAMERA CAPTURE BAR */}
           {stageMode === "camera" && (
             <>
-              <div className="flex flex-col gap-2.5 rounded-2xl border border-white/15 bg-zinc-900/90 px-3.5 py-2.5 backdrop-blur-md">
+              <div className="flex flex-col gap-2.5 rounded-2xl border border-sky-200/25 bg-[#0E1745]/90 px-3.5 py-2.5 backdrop-blur-md">
                 <div className="flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-3 min-w-0">
-                    <div className="relative h-12 w-9 shrink-0 overflow-hidden rounded-lg bg-stone-100">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <div className="relative h-12 w-9 shrink-0 overflow-hidden rounded-lg bg-sky-50">
                       <Image
                         src={selectedVariant?.imageUrl ?? selectedGarment.imageUrl}
                         alt={selectedGarment.name}
@@ -596,7 +619,7 @@ export function FullscreenMirror({
                   <button
                     type="button"
                     onClick={onChangeProduct}
-                    className="inline-flex shrink-0 items-center gap-1 rounded-full border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-medium text-zinc-200 hover:bg-white/15"
+                    className="inline-flex shrink-0 items-center gap-1 rounded-full border border-sky-200/25 bg-sky-200/10 px-3 py-1.5 text-xs font-medium text-sky-100 hover:bg-sky-200/20"
                   >
                     <ArrowLeft className="h-3.5 w-3.5" />
                     <span>Change</span>
@@ -604,7 +627,7 @@ export function FullscreenMirror({
                 </div>
 
                 {/* Color & Size Selector in Mirror */}
-                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-2">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-sky-200/15 pt-2">
                   {selectedGarment.variants && selectedGarment.variants.length > 0 && (
                     <div className="flex items-center gap-1.5">
                       {selectedGarment.variants.map((v) => {
@@ -618,7 +641,7 @@ export function FullscreenMirror({
                             onClick={() => onSelectColor(v)}
                             className={`h-6 w-6 rounded-full border transition ${
                               isSel
-                                ? "scale-110 border-white ring-2 ring-amber-300/80"
+                                ? "scale-110 border-white ring-2 ring-sky-300"
                                 : "border-white/30 opacity-80 hover:opacity-100"
                             }`}
                             style={{ backgroundColor: v.colorHex }}
@@ -636,8 +659,8 @@ export function FullscreenMirror({
                         onClick={() => onSelectSize(sz)}
                         className={`rounded-lg px-2 py-1 text-[11px] font-semibold transition ${
                           selectedSize === sz
-                            ? "bg-white text-zinc-950"
-                            : "bg-zinc-800 text-zinc-300 hover:bg-zinc-700"
+                            ? "bg-gradient-to-r from-sky-200 to-amber-200 text-[#090F2E]"
+                            : "bg-[#172363] text-indigo-100 hover:bg-[#1E2E7D]"
                         }`}
                       >
                         {sz}
@@ -652,7 +675,7 @@ export function FullscreenMirror({
                   type="button"
                   disabled={cameraState !== "ready"}
                   onClick={() => startCountdown(3)}
-                  className="inline-flex min-h-13 flex-1 items-center justify-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-semibold text-zinc-950 shadow-xl transition hover:bg-amber-100 active:scale-[0.98] disabled:opacity-40"
+                  className="inline-flex min-h-13 flex-1 items-center justify-center gap-2 rounded-full bg-gradient-to-r from-sky-200 via-indigo-100 to-amber-200 px-6 py-3 text-sm font-bold text-[#090F2E] shadow-xl transition hover:brightness-105 active:scale-[0.98] disabled:opacity-40"
                 >
                   <Camera className="h-4 w-4" />
                   <span>Snap Photo</span>
@@ -661,7 +684,7 @@ export function FullscreenMirror({
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
                   aria-label="Upload photo"
-                  className="inline-flex min-h-13 items-center justify-center gap-1.5 rounded-full border border-white/25 bg-zinc-900/90 px-5 py-3 text-xs font-semibold text-white backdrop-blur-md transition hover:bg-zinc-800"
+                  className="inline-flex min-h-13 items-center justify-center gap-1.5 rounded-full border border-sky-200/30 bg-[#0E1745]/90 px-5 py-3 text-xs font-semibold text-sky-100 backdrop-blur-md transition hover:bg-[#172363]"
                 >
                   <Upload className="h-4 w-4" />
                   <span>Upload</span>
@@ -672,11 +695,13 @@ export function FullscreenMirror({
 
           {/* 2. PROCESSING PROGRESS BAR WITH ELAPSED TIME BELOW */}
           {stageMode === "portrait" && isGenerating && (
-            <div className="rounded-3xl border border-amber-300/25 bg-zinc-900/95 p-4 shadow-2xl backdrop-blur-xl">
+            <div className="fairy-mirror-glow rounded-3xl border border-sky-200/30 bg-[#0D153E]/95 p-4 shadow-2xl backdrop-blur-xl">
               <div className="flex items-center justify-between gap-2 text-xs">
                 <div className="flex items-center gap-2 font-semibold text-white">
-                  <Loader2 className="h-4 w-4 animate-spin text-amber-300" />
-                  <span>Crafting your look with {selectedGarment.name}…</span>
+                  <Loader2 className="h-4 w-4 animate-spin text-sky-300" />
+                  <span>
+                    Weaving fairy magic on {selectedGarment.name}…
+                  </span>
                 </div>
                 <span className="shrink-0 font-mono font-semibold text-amber-200">
                   {(elapsedMs / 1000).toFixed(1)}s
@@ -689,34 +714,34 @@ export function FullscreenMirror({
                 aria-valuemin={0}
                 aria-valuemax={100}
                 aria-valuenow={progressPercent}
-                className="mt-3 h-2.5 w-full overflow-hidden rounded-full bg-zinc-800"
+                className="mt-3 h-2.5 w-full overflow-hidden rounded-full bg-[#172363]"
               >
                 <div
-                  className="h-full rounded-full bg-gradient-to-r from-amber-300 via-amber-200 to-emerald-300 transition-all duration-150"
+                  className="h-full rounded-full bg-gradient-to-r from-sky-300 via-pink-200 to-amber-200 transition-all duration-150"
                   style={{ width: `${progressPercent}%` }}
                 />
               </div>
 
-              <div className="mt-2 flex items-center justify-between text-[11px] text-zinc-400">
-                <span>Tailoring fabric, drape &amp; lighting just for you</span>
+              <div className="mt-2 flex items-center justify-between text-[11px] text-indigo-200/80">
+                <span>Tailoring royal fabric, drape &amp; stardust glow</span>
                 <span>{progressPercent}%</span>
               </div>
             </div>
           )}
 
-          {/* 3. FINAL RESULT + QR CODE + WARM THANK YOU AT THE END */}
+          {/* 3. FINAL RESULT + QR CODE + WARM ROYAL THANK YOU AT THE END */}
           {stageMode === "portrait" && !isGenerating && activeResult && (
-            <div className="rounded-3xl border border-white/15 bg-zinc-900/95 p-4 shadow-2xl backdrop-blur-xl">
-              {/* Thank You Greeting + Processing Time */}
-              <div className="flex items-center justify-between gap-2 border-b border-white/10 pb-3">
+            <div className="fairy-mirror-glow rounded-3xl border border-sky-200/30 bg-[#0D153E]/95 p-4 shadow-2xl backdrop-blur-xl">
+              {/* Royal Greeting + Processing Time */}
+              <div className="flex items-center justify-between gap-2 border-b border-sky-200/15 pb-3">
                 <div className="flex items-center gap-2">
-                  <Heart className="h-4 w-4 shrink-0 text-amber-300" />
+                  <Crown className="h-4 w-4 shrink-0 text-amber-200" />
                   <span className="text-xs font-semibold text-white sm:text-sm">
-                    Thank you for trying VirtuMa! You look wonderful.
+                    Truly royal! Thank you for visiting VirtuMa.
                   </span>
                 </div>
-                <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-200">
-                  <CheckCircle2 className="h-3 w-3" />
+                <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-sky-400/20 px-2.5 py-0.5 text-[11px] font-semibold text-sky-100">
+                  <CheckCircle2 className="h-3 w-3 text-amber-200" />
                   <span>{(activeResult.elapsedMs / 1000).toFixed(1)}s</span>
                 </span>
               </div>
@@ -735,7 +760,7 @@ export function FullscreenMirror({
                   <div className="text-xs font-semibold text-white sm:text-sm">
                     Scan QR to Save to Your Phone
                   </div>
-                  <p className="mt-0.5 text-[11px] text-zinc-400">
+                  <p className="mt-0.5 text-[11px] text-indigo-200/80">
                     {activeResult.garment.name} •{" "}
                     {activeResult.selectedColor ?? activeResult.garment.color} •{" "}
                     Size {activeResult.selectedSize ?? selectedSize} •{" "}
@@ -744,14 +769,14 @@ export function FullscreenMirror({
                       activeResult.garment.currency
                     )}
                   </p>
-                  <p className="mt-0.5 text-[11px] text-emerald-300/90">
-                    Private link auto-deletes in 15 min
+                  <p className="mt-0.5 text-[11px] text-sky-300/90">
+                    Private royal link auto-deletes in 15 min
                   </p>
                   <div className="mt-2 flex flex-wrap gap-2">
                     <a
                       href={`${activeResult.resultImageUrl}?download=1`}
                       download={`virtuma-${activeResult.id}.png`}
-                      className="inline-flex items-center gap-1 rounded-full bg-white/10 px-3 py-1 text-[11px] font-semibold text-white hover:bg-white/20"
+                      className="inline-flex items-center gap-1 rounded-full bg-sky-200/15 px-3 py-1 text-[11px] font-semibold text-sky-100 hover:bg-sky-200/25"
                     >
                       <Download className="h-3 w-3" />
                       <span>Download</span>
@@ -760,7 +785,7 @@ export function FullscreenMirror({
                       href={activeResult.sharePageUrl}
                       target="_blank"
                       rel="noreferrer"
-                      className="inline-flex items-center gap-1 rounded-full border border-white/15 px-3 py-1 text-[11px] font-medium text-zinc-200 hover:bg-white/10"
+                      className="inline-flex items-center gap-1 rounded-full border border-sky-200/20 px-3 py-1 text-[11px] font-medium text-indigo-100 hover:bg-sky-200/15"
                     >
                       <ExternalLink className="h-3 w-3" />
                       <span>Open Link</span>
@@ -770,10 +795,10 @@ export function FullscreenMirror({
               </div>
 
               {/* Switch Color & Size While Trying On */}
-              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-2.5">
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-sky-200/15 pt-2.5">
                 {selectedGarment.variants && selectedGarment.variants.length > 0 && (
                   <div className="flex items-center gap-2">
-                    <span className="text-[11px] font-medium text-zinc-400">
+                    <span className="text-[11px] font-medium text-indigo-200/75">
                       Color:
                     </span>
                     <div className="flex items-center gap-1.5">
@@ -791,7 +816,7 @@ export function FullscreenMirror({
                             }}
                             className={`h-6 w-6 rounded-full border transition ${
                               isSel
-                                ? "scale-110 border-white ring-2 ring-amber-300/80"
+                                ? "scale-110 border-white ring-2 ring-sky-300"
                                 : "border-white/30 opacity-80 hover:opacity-100"
                             }`}
                             style={{ backgroundColor: v.colorHex }}
@@ -803,7 +828,7 @@ export function FullscreenMirror({
                 )}
 
                 <div className="flex items-center gap-1">
-                  <span className="mr-1 text-[11px] font-medium text-zinc-400">
+                  <span className="mr-1 text-[11px] font-medium text-indigo-200/75">
                     Size:
                   </span>
                   {selectedGarment.sizes.map((sz) => (
@@ -813,8 +838,8 @@ export function FullscreenMirror({
                       onClick={() => onSelectSize(sz)}
                       className={`rounded-lg px-2 py-1 text-[11px] font-semibold transition ${
                         selectedSize === sz
-                          ? "bg-white text-zinc-950"
-                          : "bg-zinc-800 text-zinc-300 hover:bg-zinc-700"
+                          ? "bg-gradient-to-r from-sky-200 to-amber-200 text-[#090F2E]"
+                          : "bg-[#172363] text-indigo-100 hover:bg-[#1E2E7D]"
                       }`}
                     >
                       {sz}
@@ -828,7 +853,7 @@ export function FullscreenMirror({
                 <button
                   type="button"
                   onClick={onChangeProduct}
-                  className="inline-flex min-h-11 items-center justify-center gap-1 rounded-2xl bg-white px-3 py-2 text-xs font-semibold text-zinc-950 transition hover:bg-amber-100"
+                  className="inline-flex min-h-11 items-center justify-center gap-1 rounded-2xl bg-gradient-to-r from-sky-200 via-indigo-100 to-amber-200 px-3 py-2 text-xs font-bold text-[#090F2E] transition hover:brightness-105"
                 >
                   <Shirt className="h-3.5 w-3.5 shrink-0" />
                   <span className="truncate">Try More</span>
@@ -838,8 +863,8 @@ export function FullscreenMirror({
                   onClick={() => setCompareSlider((v) => !v)}
                   className={`inline-flex min-h-11 items-center justify-center gap-1 rounded-2xl px-3 py-2 text-xs font-semibold transition ${
                     compareSlider
-                      ? "bg-amber-200 text-zinc-950"
-                      : "border border-white/20 bg-white/5 text-white hover:bg-white/15"
+                      ? "bg-amber-200 text-[#090F2E]"
+                      : "border border-sky-200/25 bg-sky-200/10 text-sky-100 hover:bg-sky-200/20"
                   }`}
                 >
                   <SlidersHorizontal className="h-3.5 w-3.5 shrink-0" />
@@ -851,7 +876,7 @@ export function FullscreenMirror({
                     setCompareSlider(false);
                     onRetakePhoto();
                   }}
-                  className="inline-flex min-h-11 items-center justify-center gap-1 rounded-2xl border border-white/20 bg-white/5 px-3 py-2 text-xs font-semibold text-white transition hover:bg-white/15"
+                  className="inline-flex min-h-11 items-center justify-center gap-1 rounded-2xl border border-sky-200/25 bg-sky-200/10 px-3 py-2 text-xs font-semibold text-sky-100 transition hover:bg-sky-200/20"
                 >
                   <Camera className="h-3.5 w-3.5 shrink-0" />
                   <span className="truncate">Retake</span>
@@ -859,8 +884,9 @@ export function FullscreenMirror({
                 <button
                   type="button"
                   onClick={onFinishSession}
-                  className="inline-flex min-h-11 items-center justify-center rounded-2xl border border-emerald-400/35 bg-emerald-500/15 px-3 py-2 text-xs font-semibold text-emerald-100 transition hover:bg-emerald-500/25"
+                  className="inline-flex min-h-11 items-center justify-center gap-1 rounded-2xl border border-pink-300/40 bg-pink-400/20 px-3 py-2 text-xs font-semibold text-pink-100 transition hover:bg-pink-400/30"
                 >
+                  <Heart className="h-3.5 w-3.5 shrink-0" />
                   <span>Done</span>
                 </button>
               </div>
@@ -873,7 +899,7 @@ export function FullscreenMirror({
               <button
                 type="button"
                 onClick={onChangeProduct}
-                className="inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-full bg-white px-5 py-2.5 text-xs font-semibold text-zinc-950"
+                className="inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-full bg-gradient-to-r from-sky-200 via-indigo-100 to-amber-200 px-5 py-2.5 text-xs font-bold text-[#090F2E]"
               >
                 <Shirt className="h-4 w-4" />
                 <span>Pick Outfit</span>
@@ -881,7 +907,7 @@ export function FullscreenMirror({
               <button
                 type="button"
                 onClick={onRetakePhoto}
-                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-white/25 bg-zinc-900 px-5 py-2.5 text-xs font-semibold text-white"
+                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-sky-200/30 bg-[#0E1745] px-5 py-2.5 text-xs font-semibold text-sky-100"
               >
                 <Camera className="h-4 w-4" />
                 <span>Retake</span>

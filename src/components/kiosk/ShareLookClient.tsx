@@ -2,8 +2,9 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Download, Loader2, ShieldAlert, ShieldCheck, Sparkles } from "lucide-react";
+import { Crown, Download, Loader2, ShieldAlert, ShieldCheck } from "lucide-react";
 import { formatPrice } from "@/lib/catalog";
+import { FairytaleBackdrop } from "./FairytaleBackdrop";
 
 interface SharedRecord {
   id: string;
@@ -46,33 +47,34 @@ export function ShareLookClient({
   const downloadUrl = `${imageUrl}?download=1`;
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-zinc-950 px-4 py-8 text-zinc-100">
-      <div className="w-full max-w-md rounded-3xl border border-white/15 bg-zinc-900/80 p-5 shadow-2xl">
+    <div className="relative flex min-h-screen flex-col items-center justify-center bg-[#070B22] px-4 py-8 text-slate-100">
+      <FairytaleBackdrop showCastle />
+      <div className="fairy-mirror-glow relative z-10 w-full max-w-md rounded-3xl border border-sky-200/30 bg-[#0D153E]/90 p-5 shadow-2xl backdrop-blur-xl">
         <div className="mb-4 flex items-center justify-between">
           <div className="inline-flex items-center gap-2 text-xs font-bold tracking-widest text-white uppercase">
-            <Sparkles className="h-4 w-4 text-amber-300" />
-            <span>VirtuMa</span>
+            <Crown className="h-4 w-4 text-amber-200" />
+            <span className="fairy-shimmer-text">VirtuMa</span>
           </div>
-          <span className="text-[11px] text-zinc-400">Mobile Fitting Pass</span>
+          <span className="text-[11px] text-sky-200/80">Royal Fitting Pass</span>
         </div>
 
         {loading && (
-          <div className="flex aspect-[3/4] flex-col items-center justify-center gap-3 rounded-2xl bg-zinc-950">
-            <Loader2 className="h-7 w-7 animate-spin text-amber-300" />
-            <span className="text-sm text-zinc-400">Loading your look…</span>
+          <div className="flex aspect-[3/4] flex-col items-center justify-center gap-3 rounded-2xl bg-[#080D29]">
+            <Loader2 className="h-7 w-7 animate-spin text-sky-300" />
+            <span className="text-sm text-indigo-200">Loading your royal look…</span>
           </div>
         )}
 
         {!loading && error && (
-          <div className="flex flex-col items-center gap-4 rounded-2xl border border-white/10 bg-zinc-950 p-8 text-center">
-            <ShieldAlert className="h-10 w-10 text-amber-300" />
+          <div className="flex flex-col items-center gap-4 rounded-2xl border border-sky-200/15 bg-[#080D29] p-8 text-center">
+            <ShieldAlert className="h-10 w-10 text-amber-200" />
             <div>
               <h1 className="text-lg font-semibold text-white">Look Expired</h1>
-              <p className="mt-1 text-sm text-zinc-400">{error}</p>
+              <p className="mt-1 text-sm text-indigo-200/80">{error}</p>
             </div>
             <Link
               href="/"
-              className="rounded-xl bg-white px-5 py-2.5 text-sm font-semibold text-zinc-950"
+              className="rounded-xl bg-gradient-to-r from-sky-200 via-indigo-100 to-amber-200 px-5 py-2.5 text-sm font-bold text-[#090F2E]"
             >
               Return to Kiosk
             </Link>
@@ -81,7 +83,7 @@ export function ShareLookClient({
 
         {!loading && record && (
           <div className="flex flex-col gap-4">
-            <div className="relative aspect-[3/4] overflow-hidden rounded-2xl border border-white/15 bg-zinc-950">
+            <div className="relative aspect-[3/4] overflow-hidden rounded-2xl border border-sky-200/25 bg-[#080D29]">
               <img
                 src={imageUrl}
                 alt={record.garmentName}
@@ -96,7 +98,7 @@ export function ShareLookClient({
               <h1 className="mt-0.5 text-xl font-semibold text-white">
                 {record.garmentName}
               </h1>
-              <div className="mt-1 text-sm text-zinc-300">
+              <div className="mt-1 text-sm text-sky-100/90">
                 {formatPrice(record.garmentPrice, record.garmentCurrency)}
               </div>
             </div>
@@ -104,14 +106,14 @@ export function ShareLookClient({
             <a
               href={downloadUrl}
               download={`tryon-${record.id}.png`}
-              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-white px-5 py-3 text-sm font-semibold text-zinc-950 transition hover:bg-amber-100"
+              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-sky-200 via-indigo-100 to-amber-200 px-5 py-3 text-sm font-bold text-[#090F2E] transition hover:brightness-105"
             >
               <Download className="h-4 w-4" />
               <span>Save Photo to Device</span>
             </a>
 
-            <div className="flex items-center gap-2 text-[11px] text-zinc-400">
-              <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-400" />
+            <div className="flex items-center gap-2 text-[11px] text-indigo-200/80">
+              <ShieldCheck className="h-4 w-4 shrink-0 text-sky-300" />
               <span>
                 For your privacy, this try-on link expires automatically after 15
                 minutes.

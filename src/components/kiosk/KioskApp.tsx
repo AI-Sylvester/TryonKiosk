@@ -2,11 +2,13 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { AlertTriangle, Heart, Lock, RotateCcw, Sparkles } from "lucide-react";
+import { AlertTriangle, Crown, Heart, Lock, RotateCcw } from "lucide-react";
 import { DEFAULT_KIOSK_SETTINGS, GARMENT_CATALOG } from "@/lib/catalog";
 import type { Garment, GarmentVariant, TryOnResultItem } from "@/lib/types";
+import { FairytaleBackdrop } from "./FairytaleBackdrop";
 import { FullscreenMirror } from "./FullscreenMirror";
 import { ProductSelector } from "./ProductSelector";
+import { PrinceCompanion, PrincessCompanion } from "./RoyalCompanions";
 import { TermsPopup } from "./TermsPopup";
 
 type KioskView = "terms" | "products" | "mirror" | "thankyou";
@@ -196,12 +198,18 @@ export function KioskApp() {
   };
 
   return (
-    <div className="relative flex min-h-dvh w-full flex-col overflow-x-hidden bg-zinc-950 text-zinc-100">
+    <div className="relative flex min-h-dvh w-full flex-col overflow-x-hidden bg-[#070B22] text-slate-100">
+      {view === "products" || view === "thankyou" ? (
+        <FairytaleBackdrop showCastle />
+      ) : null}
+
       {/* Minimal Floating Top Bar */}
       <header className="pointer-events-none fixed inset-x-0 top-0 z-30 flex items-center justify-between px-4 py-3 sm:px-6">
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-zinc-950/65 px-3.5 py-1.5 text-xs font-bold tracking-widest text-white ring-1 ring-white/10 backdrop-blur-md">
-          <Sparkles className="h-3.5 w-3.5 text-amber-300" />
-          <span>{DEFAULT_KIOSK_SETTINGS.brandName}</span>
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-200/25 bg-[#0C143D]/80 px-3.5 py-1.5 text-xs font-bold tracking-widest text-white shadow backdrop-blur-md">
+          <Crown className="h-3.5 w-3.5 text-amber-200" />
+          <span className="fairy-shimmer-text">
+            {DEFAULT_KIOSK_SETTINGS.brandName}
+          </span>
         </span>
 
         <div className="pointer-events-auto flex items-center gap-2">
@@ -209,7 +217,7 @@ export function KioskApp() {
             <button
               type="button"
               onClick={resetSession}
-              className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-zinc-950/70 px-3.5 py-1.5 text-xs font-semibold text-white ring-1 ring-white/20 backdrop-blur-md transition hover:bg-zinc-900"
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-sky-200/25 bg-[#0C143D]/80 px-3.5 py-1.5 text-xs font-semibold text-sky-100 backdrop-blur-md transition hover:bg-[#162260]"
             >
               <RotateCcw className="h-3.5 w-3.5" />
               <span>Reset</span>
@@ -220,7 +228,7 @@ export function KioskApp() {
             href="/admin"
             aria-label="Admin"
             title="Admin"
-            className="flex h-9 w-9 items-center justify-center rounded-full bg-zinc-950/50 text-white/45 backdrop-blur-md transition hover:bg-zinc-900 hover:text-white"
+            className="flex h-9 w-9 items-center justify-center rounded-full border border-sky-200/15 bg-[#0C143D]/70 text-sky-100/60 backdrop-blur-md transition hover:bg-[#162260] hover:text-white"
           >
             <Lock className="h-3.5 w-3.5" />
           </Link>
@@ -289,17 +297,21 @@ export function KioskApp() {
         />
       )}
 
-      {/* Brief Warm Farewell Screen before returning to Terms */}
+      {/* Brief Warm Fairytale Farewell Screen before returning to Terms */}
       {view === "thankyou" && (
-        <div className="flex flex-1 flex-col items-center justify-center gap-4 px-6 text-center">
-          <div className="flex h-16 w-16 items-center justify-center rounded-full border border-amber-300/30 bg-amber-400/15">
-            <Heart className="h-8 w-8 text-amber-300" />
+        <div className="relative z-10 flex flex-1 flex-col items-center justify-center gap-5 px-6 text-center">
+          <div className="flex items-center gap-5">
+            <PrincessCompanion size="lg" />
+            <div className="flex h-14 w-14 items-center justify-center rounded-full border border-amber-200/50 bg-[#14205C]/90 shadow-[0_0_25px_rgba(125,211,252,0.45)]">
+              <Heart className="h-7 w-7 text-pink-300" />
+            </div>
+            <PrinceCompanion size="lg" />
           </div>
-          <h2 className="text-3xl font-semibold text-white">
+          <h2 className="fairy-shimmer-text text-3xl font-bold sm:text-4xl">
             Dhanyavaad! Thank you for visiting VirtuMa
           </h2>
-          <p className="text-sm text-zinc-400">
-            Your session has been cleared for privacy. Have a wonderful day!
+          <p className="text-sm text-sky-100/80">
+            Happily ever after — your private mirror session has been cleared!
           </p>
         </div>
       )}
