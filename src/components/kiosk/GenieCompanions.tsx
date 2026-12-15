@@ -48,7 +48,7 @@ export function FloatingGenieSprite({
 }: {
   speech?: string;
   size?: "sm" | "md" | "lg";
-  pose?: "welcome" | "point" | "catalog";
+  pose?: "welcome" | "point" | "catalog" | "result";
 }) {
   const dims =
     pose === "catalog"
@@ -68,6 +68,8 @@ export function FloatingGenieSprite({
       ? "/theme/genie-catalog.png"
       : pose === "point"
       ? "/theme/genie-point.png"
+      : pose === "result"
+      ? "/theme/genie-result.png"
       : "/theme/genie-hover.png";
 
   return (

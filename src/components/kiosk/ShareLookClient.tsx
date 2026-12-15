@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Download, Loader2, ShieldAlert, ShieldCheck, Sparkles } from "lucide-react";
 import { formatPrice } from "@/lib/catalog";
 import { FairytaleBackdrop } from "./FairytaleBackdrop";
+import { FloatingGenieSprite } from "./GenieCompanions";
 
 interface SharedRecord {
   id: string;
@@ -93,15 +94,21 @@ export function ShareLookClient({
               />
             </div>
 
-            <div>
-              <div className="text-xs font-semibold tracking-wider text-amber-200 uppercase">
-                {record.garmentBrand}
+            <div className="flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <div className="text-xs font-semibold tracking-wider text-amber-200 uppercase">
+                  {record.garmentBrand}
+                </div>
+                <h1 className="mt-0.5 truncate text-xl font-semibold text-white">
+                  {record.garmentName}
+                </h1>
+                <div className="mt-1 text-sm font-semibold text-cyan-100/90 tabular-nums">
+                  {formatPrice(record.garmentPrice, record.garmentCurrency)}
+                </div>
               </div>
-              <h1 className="mt-0.5 text-xl font-semibold text-white">
-                {record.garmentName}
-              </h1>
-              <div className="mt-1 text-sm font-semibold text-cyan-100/90 tabular-nums">
-                {formatPrice(record.garmentPrice, record.garmentCurrency)}
+
+              <div className="shrink-0">
+                <FloatingGenieSprite pose="result" size="sm" />
               </div>
             </div>
 

@@ -744,9 +744,14 @@ export function FullscreenMirror({
 
           {/* 3. FINAL RESULT + QR CODE + GENIE WISH THANK YOU AT THE END */}
           {stageMode === "portrait" && !isGenerating && activeResult && (
-            <div className="fairy-mirror-glow rounded-3xl border border-cyan-300/30 bg-[#0D1340]/95 p-4 shadow-2xl backdrop-blur-xl">
+            <div className="fairy-mirror-glow relative rounded-[1.75rem] border border-white/15 bg-[#090F2E]/90 p-4 shadow-[0_24px_70px_rgba(3,7,28,0.85)] backdrop-blur-2xl">
+              {/* Floating Thumbs-Up Result Genie celebrating beside the result */}
+              <div className="pointer-events-none absolute -top-20 right-3 z-10 sm:-top-24 sm:right-5">
+                <FloatingGenieSprite pose="result" size="sm" />
+              </div>
+
               {/* Genie Greeting + Processing Time */}
-              <div className="flex items-center justify-between gap-2 border-b border-cyan-300/15 pb-3">
+              <div className="flex items-center justify-between gap-2 border-b border-white/10 pb-3 pr-16 sm:pr-20">
                 <div className="flex items-center gap-2">
                   <Sparkles className="h-4 w-4 shrink-0 text-amber-200" />
                   <span className="text-xs font-semibold text-white sm:text-sm">
