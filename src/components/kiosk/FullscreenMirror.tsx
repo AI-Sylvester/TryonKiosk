@@ -19,6 +19,7 @@ import { formatPrice } from "@/lib/catalog";
 import { evaluatePoseLandmarks } from "@/lib/pose-evaluator";
 import type {
   Garment,
+  GarmentVariant,
   PoseLandmark,
   PoseStatus,
   TryOnResultItem,
@@ -26,6 +27,8 @@ import type {
 
 interface FullscreenMirrorProps {
   selectedGarment: Garment;
+  selectedVariant: GarmentVariant | null;
+  selectedSize: string;
   mirrorCamera: boolean;
   autoCaptureHoldMs: number;
   autoCaptureCountdownSec: number;
@@ -33,6 +36,8 @@ interface FullscreenMirrorProps {
   activeResult: TryOnResultItem | null;
   isGenerating: boolean;
   onPhotoCaptured: (photoSrc: string) => void;
+  onSelectColor: (variant: GarmentVariant) => void;
+  onSelectSize: (size: string) => void;
   onChangeProduct: () => void;
   onRetakePhoto: () => void;
   onFinishSession: () => void;
@@ -50,6 +55,8 @@ const INITIAL_POSE: PoseStatus = {
 
 export function FullscreenMirror({
   selectedGarment,
+  selectedVariant,
+  selectedSize,
   mirrorCamera,
   autoCaptureHoldMs,
   autoCaptureCountdownSec,
@@ -57,6 +64,8 @@ export function FullscreenMirror({
   activeResult,
   isGenerating,
   onPhotoCaptured,
+  onSelectColor,
+  onSelectSize,
   onChangeProduct,
   onRetakePhoto,
   onFinishSession,
@@ -409,7 +418,8 @@ export function FullscreenMirror({
                   <p className="mt-1 text-xs text-zinc-400">
                     Trying on:{" "}
                     <span className="font-semibold text-amber-200">
-                      {selectedGarment.name}
+                      {selectedGarment.name} (
+                      {selectedVariant?.colorName ?? selectedGarment.color})
                     </span>
                   </p>
                 </div>
@@ -557,35 +567,84 @@ export function FullscreenMirror({
           {/* 1. CAMERA CAPTURE BAR */}
           {stageMode === "camera" && (
             <>
-              <div className="flex items-center justify-between gap-3 rounded-2xl border border-white/15 bg-zinc-900/90 px-3.5 py-2.5 backdrop-blur-md">
-                <div className="flex items-center gap-3 min-w-0">
-                  <div className="relative h-12 w-9 shrink-0 overflow-hidden rounded-lg bg-stone-100">
-                    <Image
-                      src={selectedGarment.imageUrl}
-                      alt={selectedGarment.name}
-                      fill
-                      unoptimized={selectedGarment.imageUrl.startsWith("/api/")}
-                      sizes="36px"
-                      className="object-contain p-0.5"
-                    />
+              <div className="flex flex-col gap-2.5 rounded-2xl border border-white/15 bg-zinc-900/90 px-3.5 py-2.5 backdrop-blur-md">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="relative h-12 w-9 shrink-0 overflow-hidden rounded-lg bg-stone-100">
+                      <Image
+                        src={selectedVariant?.imageUrl ?? selectedGarment.imageUrl}
+                        alt={selectedGarment.name}
+                        fill
+                        unoptimized={(
+                          selectedVariant?.imageUrl ?? selectedGarment.imageUrl
+                        ).startsWith("/api/")}
+                        sizes="36px"
+                        className="object-contain p-0.5"
+                      />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="truncate text-xs font-semibold text-white">
+                        {selectedGarment.name}
+                      </div>
+                      <div className="text-[11px] font-medium text-amber-200">
+                        {formatPrice(selectedGarment.price, selectedGarment.currency)}{" "}
+                        • {selectedVariant?.colorName ?? selectedGarment.color} •{" "}
+                        {selectedSize}
+                      </div>
+                    </div>
                   </div>
-                  <div className="min-w-0">
-                    <div className="truncate text-xs font-semibold text-white">
-                      {selectedGarment.name}
+                  <button
+                    type="button"
+                    onClick={onChangeProduct}
+                    className="inline-flex shrink-0 items-center gap-1 rounded-full border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-medium text-zinc-200 hover:bg-white/15"
+                  >
+                    <ArrowLeft className="h-3.5 w-3.5" />
+                    <span>Change</span>
+                  </button>
+                </div>
+
+                {/* Color & Size Selector in Mirror */}
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-2">
+                  {selectedGarment.variants && selectedGarment.variants.length > 0 && (
+                    <div className="flex items-center gap-1.5">
+                      {selectedGarment.variants.map((v) => {
+                        const isSel = v.id === selectedVariant?.id;
+                        return (
+                          <button
+                            key={v.id}
+                            type="button"
+                            title={v.colorName}
+                            aria-label={`Color ${v.colorName}`}
+                            onClick={() => onSelectColor(v)}
+                            className={`h-6 w-6 rounded-full border transition ${
+                              isSel
+                                ? "scale-110 border-white ring-2 ring-amber-300/80"
+                                : "border-white/30 opacity-80 hover:opacity-100"
+                            }`}
+                            style={{ backgroundColor: v.colorHex }}
+                          />
+                        );
+                      })}
                     </div>
-                    <div className="text-[11px] font-medium text-amber-200">
-                      {formatPrice(selectedGarment.price, selectedGarment.currency)}
-                    </div>
+                  )}
+
+                  <div className="flex items-center gap-1">
+                    {selectedGarment.sizes.map((sz) => (
+                      <button
+                        key={sz}
+                        type="button"
+                        onClick={() => onSelectSize(sz)}
+                        className={`rounded-lg px-2 py-1 text-[11px] font-semibold transition ${
+                          selectedSize === sz
+                            ? "bg-white text-zinc-950"
+                            : "bg-zinc-800 text-zinc-300 hover:bg-zinc-700"
+                        }`}
+                      >
+                        {sz}
+                      </button>
+                    ))}
                   </div>
                 </div>
-                <button
-                  type="button"
-                  onClick={onChangeProduct}
-                  className="inline-flex shrink-0 items-center gap-1 rounded-full border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-medium text-zinc-200 hover:bg-white/15"
-                >
-                  <ArrowLeft className="h-3.5 w-3.5" />
-                  <span>Change</span>
-                </button>
               </div>
 
               <div className="flex items-center justify-center gap-2.5">
@@ -678,6 +737,8 @@ export function FullscreenMirror({
                   </div>
                   <p className="mt-0.5 text-[11px] text-zinc-400">
                     {activeResult.garment.name} •{" "}
+                    {activeResult.selectedColor ?? activeResult.garment.color} •{" "}
+                    Size {activeResult.selectedSize ?? selectedSize} •{" "}
                     {formatPrice(
                       activeResult.garment.price,
                       activeResult.garment.currency
@@ -705,6 +766,60 @@ export function FullscreenMirror({
                       <span>Open Link</span>
                     </a>
                   </div>
+                </div>
+              </div>
+
+              {/* Switch Color & Size While Trying On */}
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-2.5">
+                {selectedGarment.variants && selectedGarment.variants.length > 0 && (
+                  <div className="flex items-center gap-2">
+                    <span className="text-[11px] font-medium text-zinc-400">
+                      Color:
+                    </span>
+                    <div className="flex items-center gap-1.5">
+                      {selectedGarment.variants.map((v) => {
+                        const isSel = v.id === selectedVariant?.id;
+                        return (
+                          <button
+                            key={v.id}
+                            type="button"
+                            title={v.colorName}
+                            aria-label={`Try color ${v.colorName}`}
+                            onClick={() => {
+                              setCompareSlider(false);
+                              onSelectColor(v);
+                            }}
+                            className={`h-6 w-6 rounded-full border transition ${
+                              isSel
+                                ? "scale-110 border-white ring-2 ring-amber-300/80"
+                                : "border-white/30 opacity-80 hover:opacity-100"
+                            }`}
+                            style={{ backgroundColor: v.colorHex }}
+                          />
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                <div className="flex items-center gap-1">
+                  <span className="mr-1 text-[11px] font-medium text-zinc-400">
+                    Size:
+                  </span>
+                  {selectedGarment.sizes.map((sz) => (
+                    <button
+                      key={sz}
+                      type="button"
+                      onClick={() => onSelectSize(sz)}
+                      className={`rounded-lg px-2 py-1 text-[11px] font-semibold transition ${
+                        selectedSize === sz
+                          ? "bg-white text-zinc-950"
+                          : "bg-zinc-800 text-zinc-300 hover:bg-zinc-700"
+                      }`}
+                    >
+                      {sz}
+                    </button>
+                  ))}
                 </div>
               </div>
 

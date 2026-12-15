@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { AlertTriangle, Heart, Lock, RotateCcw, Sparkles } from "lucide-react";
 import { DEFAULT_KIOSK_SETTINGS, GARMENT_CATALOG } from "@/lib/catalog";
-import type { Garment, TryOnResultItem } from "@/lib/types";
+import type { Garment, GarmentVariant, TryOnResultItem } from "@/lib/types";
 import { FullscreenMirror } from "./FullscreenMirror";
 import { ProductSelector } from "./ProductSelector";
 import { TermsPopup } from "./TermsPopup";
@@ -24,6 +24,10 @@ export function KioskApp() {
 
   const [sessionId, setSessionId] = useState<string>("");
   const [selectedGarment, setSelectedGarment] = useState<Garment | null>(null);
+  const [selectedVariant, setSelectedVariant] = useState<GarmentVariant | null>(
+    null
+  );
+  const [selectedSize, setSelectedSize] = useState<string>("M");
   const [capturedPhotoSrc, setCapturedPhotoSrc] = useState<string>("");
   const [isGenerating, setIsGenerating] = useState<boolean>(false);
 
@@ -48,6 +52,8 @@ export function KioskApp() {
     setView("terms");
     setTermsAccepted(false);
     setSelectedGarment(null);
+    setSelectedVariant(null);
+    setSelectedSize("M");
     setCapturedPhotoSrc("");
     setIsGenerating(false);
     setActiveResult(null);
@@ -72,7 +78,6 @@ export function KioskApp() {
     lastActivityRef.current = Date.now();
   }, []);
 
-  // Auto-wipe after 60s inactivity once past Terms
   useEffect(() => {
     if (view === "terms" || view === "thankyou" || isGenerating) return;
 
@@ -99,7 +104,12 @@ export function KioskApp() {
   }, [isGenerating, resetSession, touchActivity, view]);
 
   const runTryOn = useCallback(
-    async (photoSrc: string, garment: Garment) => {
+    async (
+      photoSrc: string,
+      garment: Garment,
+      variant?: GarmentVariant | null,
+      size?: string
+    ) => {
       if (!photoSrc) return;
       const activeSessionId = sessionId || makeSessionId();
       if (!sessionId) setSessionId(activeSessionId);
@@ -111,6 +121,8 @@ export function KioskApp() {
         const bodyPayload: Record<string, string> = {
           sessionId: activeSessionId,
           garmentId: garment.id,
+          variantId: variant?.id ?? garment.variants?.[0]?.id ?? "",
+          selectedSize: size ?? garment.sizes[0] ?? "M",
         };
 
         if (photoSrc.startsWith("data:")) {
@@ -148,13 +160,21 @@ export function KioskApp() {
     setView("products");
   };
 
-  const handleTryProduct = (garment: Garment) => {
+  const handleTryProduct = (
+    garment: Garment,
+    variant?: GarmentVariant | null,
+    size?: string
+  ) => {
+    const resolvedVariant = variant ?? garment.variants?.[0] ?? null;
+    const resolvedSize = size ?? garment.sizes[0] ?? "M";
     setSelectedGarment(garment);
+    setSelectedVariant(resolvedVariant);
+    setSelectedSize(resolvedSize);
     setActiveResult(null);
     setErrorMessage("");
     setView("mirror");
     if (capturedPhotoSrc) {
-      runTryOn(capturedPhotoSrc, garment);
+      runTryOn(capturedPhotoSrc, garment, resolvedVariant, resolvedSize);
     }
   };
 
@@ -164,7 +184,14 @@ export function KioskApp() {
     setActiveResult(null);
     setErrorMessage("");
     if (selectedGarment) {
-      runTryOn(photoSrc, selectedGarment);
+      runTryOn(photoSrc, selectedGarment, selectedVariant, selectedSize);
+    }
+  };
+
+  const handleSelectColor = (variant: GarmentVariant) => {
+    setSelectedVariant(variant);
+    if (capturedPhotoSrc && selectedGarment && !isGenerating) {
+      runTryOn(capturedPhotoSrc, selectedGarment, variant, selectedSize);
     }
   };
 
@@ -239,6 +266,8 @@ export function KioskApp() {
       {view === "mirror" && selectedGarment && (
         <FullscreenMirror
           selectedGarment={selectedGarment}
+          selectedVariant={selectedVariant}
+          selectedSize={selectedSize}
           mirrorCamera={DEFAULT_KIOSK_SETTINGS.mirrorCamera}
           autoCaptureHoldMs={DEFAULT_KIOSK_SETTINGS.autoCaptureHoldMs}
           autoCaptureCountdownSec={
@@ -248,6 +277,8 @@ export function KioskApp() {
           activeResult={activeResult}
           isGenerating={isGenerating}
           onPhotoCaptured={handlePhotoCaptured}
+          onSelectColor={handleSelectColor}
+          onSelectSize={setSelectedSize}
           onChangeProduct={() => setView("products")}
           onRetakePhoto={() => {
             setCapturedPhotoSrc("");

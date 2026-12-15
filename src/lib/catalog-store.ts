@@ -4,7 +4,7 @@ import crypto from "node:crypto";
 import { getStore } from "@netlify/blobs";
 import sharp from "sharp";
 import { GARMENT_CATALOG } from "./catalog";
-import type { Garment, TryOnCategory } from "./types";
+import type { Garment, GarmentVariant, TryOnCategory } from "./types";
 
 const DATA_ROOT = path.join(process.cwd(), ".kiosk-data");
 const CATALOG_FILE = path.join(DATA_ROOT, "catalog.json");
@@ -138,20 +138,18 @@ export async function getCatalogGarmentById(
   return items.find((item) => item.id === id);
 }
 
-export async function addCatalogProduct(input: {
-  name: string;
-  brand?: string;
-  price: number;
-  category: Garment["category"];
-  color?: string;
-  sizes?: string[];
-  description?: string;
-  badge?: string;
-  active?: boolean;
-  imageBuffer: Buffer;
-}): Promise<Garment> {
-  const id = `prod_${crypto.randomUUID().replace(/-/g, "").slice(0, 12)}`;
-  const normalizedPng = await sharp(input.imageBuffer)
+export interface NewVariantInput {
+  colorName: string;
+  colorHex: string;
+  imageBuffer?: Buffer | null;
+}
+
+async function normalizeAndSaveImage(
+  imageKey: string,
+  localFileName: string,
+  imageBuffer: Buffer
+): Promise<void> {
+  const normalizedPng = await sharp(imageBuffer)
     .rotate()
     .resize(768, 1024, {
       fit: "contain",
@@ -163,12 +161,73 @@ export async function addCatalogProduct(input: {
   const blobStore = getCatalogBlobStore();
   if (blobStore) {
     await blobStore.set(
-      `images/${id}.png`,
+      imageKey,
       new Blob([new Uint8Array(normalizedPng)], { type: "image/png" })
     );
   } else {
     await fs.mkdir(IMAGES_DIR, { recursive: true });
-    await fs.writeFile(path.join(IMAGES_DIR, `${id}.png`), normalizedPng);
+    await fs.writeFile(path.join(IMAGES_DIR, localFileName), normalizedPng);
+  }
+}
+
+export async function addCatalogProduct(input: {
+  name: string;
+  brand?: string;
+  price: number;
+  category: Garment["category"];
+  color?: string;
+  sizes?: string[];
+  variants?: NewVariantInput[];
+  description?: string;
+  badge?: string;
+  active?: boolean;
+  imageBuffer: Buffer;
+}): Promise<Garment> {
+  const id = `prod_${crypto.randomUUID().replace(/-/g, "").slice(0, 12)}`;
+  await normalizeAndSaveImage(`images/${id}.png`, `${id}.png`, input.imageBuffer);
+
+  const builtVariants: GarmentVariant[] = [];
+  if (input.variants && input.variants.length > 0) {
+    for (let i = 0; i < input.variants.length; i += 1) {
+      const v = input.variants[i];
+      const vId = `v${i + 1}`;
+      const colorName = v.colorName.trim() || `Color ${i + 1}`;
+      const colorHex = /^#[0-9a-fA-F]{6}$/.test(v.colorHex)
+        ? v.colorHex
+        : "#D4AF37";
+
+      if (v.imageBuffer && v.imageBuffer.byteLength > 0) {
+        await normalizeAndSaveImage(
+          `images/${id}_${vId}.png`,
+          `${id}_${vId}.png`,
+          v.imageBuffer
+        );
+        builtVariants.push({
+          id: vId,
+          colorName,
+          colorHex,
+          imageUrl: `/api/catalog/${id}/image?variant=${vId}`,
+          hasCustomImage: true,
+        });
+      } else {
+        builtVariants.push({
+          id: vId,
+          colorName,
+          colorHex,
+          imageUrl: `/api/catalog/${id}/image`,
+          hasCustomImage: i === 0,
+        });
+      }
+    }
+  } else {
+    const primaryColor = (input.color || "Studio Edit").trim();
+    builtVariants.push({
+      id: "v1",
+      colorName: primaryColor,
+      colorHex: "#D4AF37",
+      imageUrl: `/api/catalog/${id}/image`,
+      hasCustomImage: true,
+    });
   }
 
   const product: Garment = {
@@ -180,12 +239,13 @@ export async function addCatalogProduct(input: {
     currency: "INR",
     category: input.category,
     tryOnCategory: categoryToTryOnCategory(input.category),
-    color: (input.color || "Studio Edit").trim(),
+    color: builtVariants[0].colorName,
     sizes:
       input.sizes && input.sizes.length > 0
         ? input.sizes
         : ["S", "M", "L", "XL"],
-    imageUrl: `/api/catalog/${id}/image`,
+    variants: builtVariants,
+    imageUrl: builtVariants[0].imageUrl,
     description:
       input.description?.trim() || `${input.name.trim()} — Studio Kiosk Edit`,
     badge: input.badge?.trim() || undefined,
@@ -240,28 +300,53 @@ export async function deleteCatalogProduct(id: string): Promise<boolean> {
 
   const blobStore = getCatalogBlobStore();
   if (blobStore) {
-    await blobStore.delete(`images/${safeId}.png`).catch(() => undefined);
+    const { blobs } = await blobStore.list({ prefix: `images/${safeId}` });
+    await Promise.all(blobs.map((b) => blobStore.delete(b.key).catch(() => undefined)));
   } else {
-    await fs
-      .rm(path.join(IMAGES_DIR, `${safeId}.png`), { force: true })
-      .catch(() => undefined);
+    const files = await fs.readdir(IMAGES_DIR).catch(() => [] as string[]);
+    await Promise.all(
+      files
+        .filter((f) => f === `${safeId}.png` || f.startsWith(`${safeId}_`))
+        .map((f) => fs.rm(path.join(IMAGES_DIR, f), { force: true }).catch(() => undefined))
+    );
   }
   return true;
 }
 
-export async function getCatalogImageBuffer(id: string): Promise<Buffer | null> {
+export async function getCatalogImageBuffer(
+  id: string,
+  variantId?: string | null
+): Promise<Buffer | null> {
   try {
     const safeId = assertSafeId(id);
+    const safeVariant = variantId ? assertSafeId(variantId) : null;
+    const fileName = safeVariant ? `${safeId}_${safeVariant}.png` : `${safeId}.png`;
+
     const blobStore = getCatalogBlobStore();
     if (blobStore) {
-      const arr = await blobStore.get(`images/${safeId}.png`, {
+      const arr = await blobStore.get(`images/${fileName}`, {
         type: "arrayBuffer",
         consistency: "strong",
       });
-      return arr ? Buffer.from(arr) : null;
+      if (arr) return Buffer.from(arr);
+      if (safeVariant) {
+        const fallback = await blobStore.get(`images/${safeId}.png`, {
+          type: "arrayBuffer",
+          consistency: "strong",
+        });
+        return fallback ? Buffer.from(fallback) : null;
+      }
+      return null;
     }
 
-    return await fs.readFile(path.join(IMAGES_DIR, `${safeId}.png`));
+    try {
+      return await fs.readFile(path.join(IMAGES_DIR, fileName));
+    } catch {
+      if (safeVariant) {
+        return await fs.readFile(path.join(IMAGES_DIR, `${safeId}.png`));
+      }
+      return null;
+    }
   } catch {
     return null;
   }

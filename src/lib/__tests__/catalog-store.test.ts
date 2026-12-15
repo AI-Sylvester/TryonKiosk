@@ -10,6 +10,7 @@ import {
   listCatalog,
   updateCatalogProduct,
 } from "../catalog-store";
+import { recolorStudioGarment } from "../tryon/providers";
 
 describe("catalog store and admin product controls", () => {
   const createdIds: string[] = [];
@@ -76,5 +77,66 @@ describe("catalog store and admin product controls", () => {
     expect(deleted).toBe(true);
     expect(await getCatalogGarmentById(added.id)).toBeUndefined();
     expect(await getCatalogImageBuffer(added.id)).toBeNull();
+  });
+
+  it("supports multiple color variants, sizes, auto-tint fallback, and cleans up variant images", async () => {
+    const primaryImg = await fs.readFile(
+      path.join(process.cwd(), "public/garments/kurta-emerald.png")
+    );
+    const altImg = await fs.readFile(
+      path.join(process.cwd(), "public/garments/anarkali-crimson.png")
+    );
+
+    const added = await addCatalogProduct({
+      name: "Festive Silk Kurta",
+      brand: "VirtuMa",
+      price: 4999,
+      category: "tops",
+      sizes: ["S", "M", "L", "XL"],
+      variants: [
+        { colorName: "Emerald Green", colorHex: "#047857", imageBuffer: primaryImg },
+        { colorName: "Royal Crimson", colorHex: "#991B1B", imageBuffer: altImg },
+        { colorName: "Saffron Gold", colorHex: "#D97706" },
+      ],
+      imageBuffer: primaryImg,
+      active: true,
+    });
+    createdIds.push(added.id);
+
+    expect(added.sizes).toEqual(["S", "M", "L", "XL"]);
+    expect(added.color).toBe("Emerald Green");
+    expect(added.variants).toHaveLength(3);
+    expect(added.variants?.[0]).toMatchObject({
+      id: "v1",
+      colorName: "Emerald Green",
+      colorHex: "#047857",
+      hasCustomImage: true,
+      imageUrl: `/api/catalog/${added.id}/image?variant=v1`,
+    });
+    expect(added.variants?.[1]?.hasCustomImage).toBe(true);
+    expect(added.variants?.[2]).toMatchObject({
+      id: "v3",
+      colorName: "Saffron Gold",
+      colorHex: "#D97706",
+      hasCustomImage: false,
+      imageUrl: `/api/catalog/${added.id}/image`,
+    });
+
+    const v1Buf = await getCatalogImageBuffer(added.id, "v1");
+    const v2Buf = await getCatalogImageBuffer(added.id, "v2");
+    const v3FallbackBuf = await getCatalogImageBuffer(added.id, "v3");
+    expect(v1Buf?.byteLength).toBeGreaterThan(5_000);
+    expect(v2Buf?.byteLength).toBeGreaterThan(5_000);
+    expect(v3FallbackBuf?.byteLength).toBe(v1Buf?.byteLength);
+
+    // Auto-tint generates a distinct valid PNG buffer for color switching
+    const tintedBuf = await recolorStudioGarment(v1Buf!, "#D97706");
+    expect(tintedBuf.byteLength).toBeGreaterThan(5_000);
+    expect(tintedBuf.equals(v1Buf!)).toBe(false);
+
+    const deleted = await deleteCatalogProduct(added.id);
+    expect(deleted).toBe(true);
+    expect(await getCatalogImageBuffer(added.id, "v1")).toBeNull();
+    expect(await getCatalogImageBuffer(added.id, "v2")).toBeNull();
   });
 });

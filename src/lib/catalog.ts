@@ -37,6 +37,27 @@ export const GARMENT_CATALOG: Garment[] = [
     tryOnCategory: "upper_body",
     color: "Royal Ivory",
     sizes: ["S", "M", "L", "XL"],
+    variants: [
+      {
+        id: "ivory",
+        colorName: "Royal Ivory",
+        colorHex: "#EFEAE1",
+        imageUrl: "/garments/nehru-jacket.png",
+        hasCustomImage: true,
+      },
+      {
+        id: "charcoal",
+        colorName: "Midnight Charcoal",
+        colorHex: "#27272A",
+        imageUrl: "/garments/nehru-jacket.png",
+      },
+      {
+        id: "sage",
+        colorName: "Sage Olive",
+        colorHex: "#4D6A54",
+        imageUrl: "/garments/nehru-jacket.png",
+      },
+    ],
     imageUrl: "/garments/nehru-jacket.png",
     description:
       "Handloom raw silk bandi jacket with mandarin collar and antique brass buttons.",
@@ -54,6 +75,27 @@ export const GARMENT_CATALOG: Garment[] = [
     tryOnCategory: "upper_body",
     color: "Emerald Green",
     sizes: ["S", "M", "L", "XL", "XXL"],
+    variants: [
+      {
+        id: "emerald",
+        colorName: "Emerald Green",
+        colorHex: "#0F5E45",
+        imageUrl: "/garments/kurta-emerald.png",
+        hasCustomImage: true,
+      },
+      {
+        id: "navy",
+        colorName: "Royal Navy",
+        colorHex: "#1E3A5F",
+        imageUrl: "/garments/kurta-emerald.png",
+      },
+      {
+        id: "maroon",
+        colorName: "Royal Maroon",
+        colorHex: "#6E1D2A",
+        imageUrl: "/garments/kurta-emerald.png",
+      },
+    ],
     imageUrl: "/garments/kurta-emerald.png",
     description:
       "Breathable cotton-silk kurta accented with delicate antique gold zari placket embroidery.",
@@ -71,6 +113,27 @@ export const GARMENT_CATALOG: Garment[] = [
     tryOnCategory: "dresses",
     color: "Sindoor Crimson",
     sizes: ["XS", "S", "M", "L"],
+    variants: [
+      {
+        id: "crimson",
+        colorName: "Sindoor Crimson",
+        colorHex: "#9E1B24",
+        imageUrl: "/garments/anarkali-crimson.png",
+        hasCustomImage: true,
+      },
+      {
+        id: "teal",
+        colorName: "Peacock Teal",
+        colorHex: "#0F5E66",
+        imageUrl: "/garments/anarkali-crimson.png",
+      },
+      {
+        id: "rani",
+        colorName: "Rani Pink",
+        colorHex: "#B8256A",
+        imageUrl: "/garments/anarkali-crimson.png",
+      },
+    ],
     imageUrl: "/garments/anarkali-crimson.png",
     description:
       "Flared Banarasi woven silk-blend anarkali featuring rich gold zari hem detailing.",
@@ -88,6 +151,27 @@ export const GARMENT_CATALOG: Garment[] = [
     tryOnCategory: "upper_body",
     color: "Saffron Mustard",
     sizes: ["S", "M", "L", "XL"],
+    variants: [
+      {
+        id: "mustard",
+        colorName: "Saffron Mustard",
+        colorHex: "#C78B1E",
+        imageUrl: "/garments/bandhgala-mustard.png",
+        hasCustomImage: true,
+      },
+      {
+        id: "indigo",
+        colorName: "Jodhpuri Indigo",
+        colorHex: "#243763",
+        imageUrl: "/garments/bandhgala-mustard.png",
+      },
+      {
+        id: "wine",
+        colorName: "Deep Wine",
+        colorHex: "#5C1B33",
+        imageUrl: "/garments/bandhgala-mustard.png",
+      },
+    ],
     imageUrl: "/garments/bandhgala-mustard.png",
     description:
       "Tailored Jodhpuri bandhgala jacket crafted in textured jacquard with structured shoulders.",

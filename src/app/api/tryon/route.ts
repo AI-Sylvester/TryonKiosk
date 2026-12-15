@@ -10,6 +10,7 @@ import { saveTryOnResult } from "@/lib/session-store";
 import {
   normalizeGarmentImage,
   normalizePersonImage,
+  recolorStudioGarment,
   resolveActiveProvider,
 } from "@/lib/tryon/providers";
 
@@ -50,6 +51,8 @@ export async function POST(req: NextRequest) {
     const contentType = req.headers.get("content-type") ?? "";
     let sessionId = "";
     let garmentId = "";
+    let variantId = "";
+    let selectedSize = "";
     let requestedProvider: string | null = null;
     let personRawBuffer: Buffer | null = null;
 
@@ -57,6 +60,8 @@ export async function POST(req: NextRequest) {
       const form = await req.formData();
       sessionId = String(form.get("sessionId") ?? "");
       garmentId = String(form.get("garmentId") ?? "");
+      variantId = String(form.get("variantId") ?? "");
+      selectedSize = String(form.get("selectedSize") ?? "");
       requestedProvider = form.get("provider") ? String(form.get("provider")) : null;
 
       const file = form.get("personImage");
@@ -76,12 +81,16 @@ export async function POST(req: NextRequest) {
       const body = (await req.json()) as {
         sessionId?: string;
         garmentId?: string;
+        variantId?: string;
+        selectedSize?: string;
         provider?: string;
         personDataUrl?: string;
         personSampleUrl?: string;
       };
       sessionId = body.sessionId ?? "";
       garmentId = body.garmentId ?? "";
+      variantId = body.variantId ?? "";
+      selectedSize = body.selectedSize ?? "";
       requestedProvider = body.provider ?? null;
 
       if (body.personDataUrl) {
@@ -120,22 +129,44 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const activeVariant =
+      garment.variants?.find((v) => v.id === variantId) ??
+      garment.variants?.[0] ??
+      null;
+    const effectiveColor = activeVariant?.colorName ?? garment.color;
+    const effectiveHex = activeVariant?.colorHex;
+    const effectiveImageUrl = activeVariant?.imageUrl ?? garment.imageUrl;
+
     let garmentRawBuffer: Buffer | null = null;
-    if (garment.imageUrl.startsWith("/api/catalog/")) {
-      garmentRawBuffer = await getCatalogImageBuffer(garment.id);
+    if (effectiveImageUrl.startsWith("/api/catalog/")) {
+      garmentRawBuffer = await getCatalogImageBuffer(
+        garment.id,
+        activeVariant?.hasCustomImage ? activeVariant.id : null
+      );
     }
     if (!garmentRawBuffer) {
-      garmentRawBuffer = await loadPublicAsset(garment.imageUrl, origin);
+      garmentRawBuffer = await loadPublicAsset(effectiveImageUrl, origin);
     }
-    const [personImageBuffer, garmentImageBuffer] = await Promise.all([
+
+    const [personImageBuffer, normalizedGarment] = await Promise.all([
       normalizePersonImage(personRawBuffer),
       normalizeGarmentImage(garmentRawBuffer),
     ]);
 
+    const garmentImageBuffer =
+      activeVariant && !activeVariant.hasCustomImage && effectiveHex
+        ? await recolorStudioGarment(normalizedGarment, effectiveHex)
+        : normalizedGarment;
+
+    const effectiveGarment = {
+      ...garment,
+      color: effectiveColor,
+    };
+
     const provider = resolveActiveProvider(requestedProvider);
     const output = await provider.run({
       personImageBuffer,
-      garment,
+      garment: effectiveGarment,
       garmentImageBuffer,
     });
 
@@ -146,7 +177,7 @@ export async function POST(req: NextRequest) {
       garmentBrand: garment.brand,
       garmentPrice: garment.price,
       garmentCurrency: garment.currency,
-      garmentImageUrl: garment.imageUrl,
+      garmentImageUrl: effectiveImageUrl,
       provider: output.provider,
       modeLabel: output.modeLabel,
       elapsedMs: output.elapsedMs,
@@ -169,7 +200,11 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({
       id: record.id,
       sessionId: record.sessionId,
-      garment,
+      garment: effectiveGarment,
+      selectedColor: effectiveColor,
+      selectedColorHex: effectiveHex,
+      selectedSize: selectedSize || garment.sizes[0],
+      variantId: activeVariant?.id,
       provider: record.provider,
       modeLabel: record.modeLabel,
       resultImageUrl,

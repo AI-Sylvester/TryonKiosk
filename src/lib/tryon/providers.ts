@@ -33,6 +33,60 @@ export async function normalizeGarmentImage(inputBuffer: Buffer): Promise<Buffer
     .toBuffer();
 }
 
+function parseHexRgb(hex: string): { r: number; g: number; b: number } | null {
+  const m = /^#?([0-9a-fA-F]{6})$/.exec(hex.trim());
+  if (!m) return null;
+  const num = parseInt(m[1], 16);
+  return { r: (num >> 16) & 255, g: (num >> 8) & 255, b: num & 255 };
+}
+
+/**
+ * Recolors garment pixels toward a target swatch hex while preserving fabric
+ * texture/shading and keeping the light neutral studio background untouched.
+ */
+export async function recolorStudioGarment(
+  normalizedGarmentPng: Buffer,
+  targetHex: string
+): Promise<Buffer> {
+  const target = parseHexRgb(targetHex);
+  if (!target) return normalizedGarmentPng;
+
+  const { data, info } = await sharp(normalizedGarmentPng)
+    .ensureAlpha()
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+
+  for (let i = 0; i < data.length; i += 4) {
+    const r = data[i];
+    const g = data[i + 1];
+    const b = data[i + 2];
+    const maxCh = Math.max(r, g, b);
+    const minCh = Math.min(r, g, b);
+
+    // Leave light neutral studio background untouched
+    if (minCh > 218 && maxCh - minCh < 18) {
+      continue;
+    }
+
+    // Preserve relative garment shading/luminance while shifting hue to targetHex
+    const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+    const shade = 0.45 + lum * 0.78;
+    data[i] = Math.min(255, Math.max(0, Math.round(target.r * shade)));
+    data[i + 1] = Math.min(255, Math.max(0, Math.round(target.g * shade)));
+    data[i + 2] = Math.min(255, Math.max(0, Math.round(target.b * shade)));
+  }
+
+  return sharp(data, {
+    raw: {
+      width: info.width,
+      height: info.height,
+      channels: 4,
+    },
+  })
+    .png()
+    .toBuffer();
+}
+
 function escapeXml(value: string): string {
   return value
     .replace(/&/g, "&amp;")

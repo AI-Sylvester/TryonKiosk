@@ -2,11 +2,12 @@ import { NextRequest, NextResponse } from "next/server";
 import { getCatalogImageBuffer } from "@/lib/catalog-store";
 
 export async function GET(
-  _req: NextRequest,
+  req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   const { id } = await params;
-  const buffer = await getCatalogImageBuffer(id);
+  const variant = req.nextUrl.searchParams.get("variant");
+  const buffer = await getCatalogImageBuffer(id, variant);
   if (!buffer) {
     return NextResponse.json({ error: "Product image not found." }, { status: 404 });
   }

@@ -16,6 +16,14 @@ export type TryOnProviderId =
   | "replicate"
   | "gemini";
 
+export interface GarmentVariant {
+  id: string;
+  colorName: string;
+  colorHex: string;
+  imageUrl: string;
+  hasCustomImage?: boolean;
+}
+
 export interface Garment {
   id: string;
   sku: string;
@@ -27,6 +35,7 @@ export interface Garment {
   tryOnCategory: TryOnCategory;
   color: string;
   sizes: string[];
+  variants?: GarmentVariant[];
   imageUrl: string;
   description: string;
   badge?: string;
@@ -62,6 +71,10 @@ export interface TryOnResultItem {
   id: string;
   sessionId: string;
   garment: Garment;
+  selectedColor?: string;
+  selectedColorHex?: string;
+  selectedSize?: string;
+  variantId?: string;
   provider: TryOnProviderId;
   modeLabel: string;
   resultImageUrl: string;
