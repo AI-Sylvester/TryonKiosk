@@ -17,10 +17,11 @@ import type {
 import { FairytaleBackdrop } from "./FairytaleBackdrop";
 import { FullscreenMirror } from "./FullscreenMirror";
 import { FloatingGenieHero } from "./GenieCompanions";
+import { HomeHero } from "./HomeHero";
 import { ProductSelector } from "./ProductSelector";
 import { TermsPopup } from "./TermsPopup";
 
-type KioskView = "products" | "mirror" | "thankyou";
+type KioskView = "home" | "products" | "mirror" | "thankyou";
 
 function makeSessionId(): string {
   if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
@@ -30,7 +31,7 @@ function makeSessionId(): string {
 }
 
 export function KioskApp() {
-  const [view, setView] = useState<KioskView>("products");
+  const [view, setView] = useState<KioskView>("home");
   const [termsAccepted, setTermsAccepted] = useState<boolean>(false);
   const [showTermsModal, setShowTermsModal] = useState<boolean>(false);
 
@@ -73,7 +74,7 @@ export function KioskApp() {
 
   const resetSession = useCallback(async () => {
     const closingId = sessionId;
-    setView("products");
+    setView("home");
     setTermsAccepted(false);
     setShowTermsModal(false);
     setSelectedGarment(null);
@@ -105,12 +106,9 @@ export function KioskApp() {
   }, []);
 
   useEffect(() => {
-    const hasActiveUserData =
-      view === "mirror" ||
-      showTermsModal ||
-      termsAccepted ||
-      Boolean(capturedPhotoSrc);
-    if (!hasActiveUserData || view === "thankyou" || isGenerating) return;
+    const hasActiveActivity =
+      view !== "home" || showTermsModal || termsAccepted || Boolean(capturedPhotoSrc);
+    if (!hasActiveActivity || view === "thankyou" || isGenerating) return;
 
     lastActivityRef.current = Date.now();
     const events = ["pointerdown", "keydown", "touchstart", "mousemove"];
@@ -278,21 +276,20 @@ export function KioskApp() {
           </span>
 
           <div className="pointer-events-auto flex items-center gap-2">
-            {(view !== "products" || termsAccepted || Boolean(capturedPhotoSrc)) &&
-              view !== "thankyou" && (
-                <button
-                  type="button"
-                  onClick={resetSession}
-                  className={`inline-flex h-10 items-center gap-1.5 rounded-full border px-4 text-xs font-semibold shadow-lg backdrop-blur-xl transition ${
-                    isLight
-                      ? "border-slate-200/90 bg-white/85 text-slate-800 hover:bg-slate-100"
-                      : "border-white/15 bg-[#090F2E]/75 text-cyan-100 hover:border-cyan-300/40 hover:bg-[#131C52]"
-                  }`}
-                >
-                  <RotateCcw className="h-3.5 w-3.5" />
-                  <span>Reset</span>
-                </button>
-              )}
+            {view !== "home" && view !== "thankyou" && (
+              <button
+                type="button"
+                onClick={resetSession}
+                className={`inline-flex h-10 items-center gap-1.5 rounded-full border px-4 text-xs font-semibold shadow-lg backdrop-blur-xl transition ${
+                  isLight
+                    ? "border-slate-200/90 bg-white/85 text-slate-800 hover:bg-slate-100"
+                    : "border-white/15 bg-[#090F2E]/75 text-cyan-100 hover:border-cyan-300/40 hover:bg-[#131C52]"
+                }`}
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                <span>Reset</span>
+              </button>
+            )}
 
             <Link
               href="/admin"
@@ -327,7 +324,17 @@ export function KioskApp() {
         </div>
       )}
 
-      {/* Home Stage: Product Selection with attractive intro & 'Try' button */}
+      {/* Stage 1: Home Landing Showcase with Continue button */}
+      {view === "home" && (
+        <HomeHero
+          themeStyle={uiSettings.themeStyle}
+          colorMode={uiSettings.colorMode}
+          deviceMode={uiSettings.deviceMode}
+          onContinue={() => setView("products")}
+        />
+      )}
+
+      {/* Stage 2: Product Selection with 'Try' button */}
       {view === "products" && (
         <ProductSelector
           catalog={catalog}

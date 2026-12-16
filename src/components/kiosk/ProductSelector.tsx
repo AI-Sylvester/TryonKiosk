@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Image from "next/image";
-import { Camera, Palette, QrCode, Sparkles, Wand2 } from "lucide-react";
+import { Camera, Sparkles, Wand2 } from "lucide-react";
 import { formatPrice } from "@/lib/catalog";
 import type {
   ColorMode,
@@ -41,69 +41,47 @@ export function ProductSelector({
   const isGenie = themeStyle === "genie";
   const isLight = colorMode === "light";
 
-  const highlights = [
-    {
-      icon: Camera,
-      label:
-        deviceMode === "mobile"
-          ? "Live Mobile Camera"
-          : "Instant AI Magic Mirror",
-    },
-    {
-      icon: Palette,
-      label: "Switch Colors Live",
-    },
-    {
-      icon: QrCode,
-      label: "Save Look via QR",
-    },
-  ];
-
   return (
-    <div className="relative z-10 mx-auto flex w-full max-w-6xl flex-1 flex-col justify-between gap-6 px-4 pt-18 pb-7 sm:px-8 sm:pt-20">
-      {/* Attractive Welcome & Interactive Try-On Home Hero */}
+    <div className="relative z-10 mx-auto flex w-full max-w-6xl flex-1 flex-col justify-between gap-5 px-4 pt-18 pb-7 sm:px-8 sm:pt-20">
+      {/* Compact Product Catalog Header with Holographic Wardrobe Genie */}
       <div
-        className={`relative overflow-hidden rounded-[2rem] border px-5 py-5 shadow-xl backdrop-blur-2xl sm:px-8 sm:py-6 ${
+        className={`relative overflow-hidden rounded-[1.75rem] border px-5 py-3.5 shadow-lg backdrop-blur-2xl sm:px-7 sm:py-4 ${
           isLight
             ? "border-slate-200/90 bg-white/85 text-slate-900"
             : isGenie
-            ? "border-white/15 bg-gradient-to-br from-white/[0.08] via-[#10184B]/80 to-violet-950/50 text-white"
+            ? "border-white/15 bg-gradient-to-br from-white/[0.07] via-[#10184B]/75 to-violet-950/45 text-white"
             : "border-white/15 bg-zinc-900/85 text-white"
         }`}
       >
         <div
-          className={`relative flex flex-col items-center justify-between gap-5 ${
-            isGenie ? "md:flex-row md:gap-8" : "text-center"
+          className={`flex flex-col items-center justify-between gap-3 ${
+            isGenie ? "sm:flex-row sm:gap-6" : "text-center"
           }`}
         >
-          <div
-            className={
-              isGenie ? "flex-1 text-center md:text-left" : "w-full text-center"
-            }
-          >
+          <div className={isGenie ? "text-center sm:text-left" : "w-full text-center"}>
             <div
-              className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1 text-[11px] font-semibold tracking-wide uppercase backdrop-blur-md ${
+              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-0.5 text-[11px] font-semibold tracking-wide uppercase ${
                 isLight
                   ? "border-cyan-600/25 bg-cyan-500/10 text-cyan-800"
                   : "border-cyan-300/30 bg-cyan-400/10 text-cyan-100"
               }`}
             >
               {isGenie ? (
-                <Wand2 className="h-3.5 w-3.5 text-amber-400" />
+                <Wand2 className="h-3 w-3 text-amber-400" />
               ) : (
-                <Sparkles className="h-3.5 w-3.5 text-amber-400" />
+                <Sparkles className="h-3 w-3 text-amber-400" />
               )}
               <span>
                 {hasCapturedPhoto
-                  ? "Your Photo Is Ready • Pick Another Look"
-                  : isGenie
-                  ? "SS Geeenie • AI Virtual Fitting Mirror"
-                  : "SS Geeenie • Virtual Fitting Room"}
+                  ? "Pick Another Look on Your Photo"
+                  : deviceMode === "mobile"
+                  ? "Mobile Wardrobe"
+                  : "Outfit Collection"}
               </span>
             </div>
 
-            <h1
-              className={`mt-2.5 text-2xl font-bold tracking-tight sm:text-4xl ${
+            <h2
+              className={`mt-1.5 text-xl font-bold tracking-tight sm:text-3xl ${
                 isGenie && !isLight
                   ? "fairy-shimmer-text"
                   : isLight
@@ -112,51 +90,24 @@ export function ProductSelector({
               }`}
             >
               {hasCapturedPhoto
-                ? "Try Another Outfit Instantly"
-                : isGenie
-                ? "Step In. Make Your Style Wish."
-                : "See Yourself in Any Outfit"}
-            </h1>
+                ? "Switch Outfit or Shade"
+                : "Choose Your Outfit & Color"}
+            </h2>
 
             <p
-              className={`mt-1.5 text-xs leading-relaxed sm:text-sm ${
-                isGenie ? "max-w-xl" : "mx-auto max-w-xl"
-              } ${isLight ? "text-slate-600" : "text-indigo-100/85"}`}
-            >
-              Pick your favorite outfit and shade below, tap{" "}
-              <span className="font-semibold">Try</span>, and watch{" "}
-              <span className="font-semibold">SS Geeenie</span> drape it on you
-              in seconds — no changing room needed.
-            </p>
-
-            {/* 3 Scannable Experience Highlights */}
-            <div
-              className={`mt-4 flex flex-wrap items-center gap-2 ${
-                isGenie ? "justify-center md:justify-start" : "justify-center"
+              className={`mt-0.5 text-xs sm:text-sm ${
+                isLight ? "text-slate-600" : "text-indigo-100/80"
               }`}
             >
-              {highlights.map((item) => {
-                const Icon = item.icon;
-                return (
-                  <span
-                    key={item.label}
-                    className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-medium ${
-                      isLight
-                        ? "border-slate-200 bg-slate-50 text-slate-700"
-                        : "border-white/15 bg-white/[0.07] text-cyan-100/90"
-                    }`}
-                  >
-                    <Icon className="h-3.5 w-3.5 text-amber-400" />
-                    <span>{item.label}</span>
-                  </span>
-                );
-              })}
-            </div>
+              Pick a color swatch and tap{" "}
+              <span className="font-semibold">Try</span> to open{" "}
+              {deviceMode === "mobile" ? "your mobile camera" : "the mirror"}.
+            </p>
           </div>
 
           {isGenie && (
             <div className="shrink-0">
-              <FloatingGenieSprite pose="catalog" size="md" />
+              <FloatingGenieSprite pose="catalog" size="sm" />
             </div>
           )}
         </div>
